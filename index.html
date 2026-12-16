@@ -789,7 +789,8 @@ let lastDay = 'd1';
    and the Cockle Train's summer running days. Runs on saved plans and on a
    fresh plan, so "Reset" produces the corrected version too. */
 function migrate(s){
-  if(!s || (s._v || 1) >= 2) return s;
+  if(!s) return s;
+  const v0 = s._v || 1;
   const patchBooking = (id, p) => { const b = s.bookings.find(x => x.id === id); if(b) Object.assign(b, p); };
   const setItem = (dayId, match, p) => {
     const d = s.days.find(x => x.id === dayId);
@@ -798,6 +799,8 @@ function migrate(s){
     if(it) Object.assign(it, p);
   };
 
+  /* v2 — stay addresses, Dec 2026 ferry times, Cockle Train */
+  if(v0 < 2){
   patchBooking('b2', {note:'69 Easlea Rd, Littlehampton SA 5250'});
   patchBooking('b4', {note:'Blewitt Springs — 2 nights, 4–6 Jan'});
   patchBooking('b9', {note:'29 Archibald St, American River SA 5221'});
@@ -822,6 +825,44 @@ function migrate(s){
     d5.note = 'SeaLink timetable from 10 Dec 2026: 8:50 am out of Cape Jervis. Seal Bay can cancel tours on Total Fire Ban days.';
   }
   s._v = 2;
+  }
+
+  /* v3 — the three animal/surf experiences, with real session times */
+  if((s._v || 1) < 3){
+    const d2 = s.days.find(x => x.id === 'd2');
+    if(d2){
+      d2.items = [
+        {t:'08:45', title:'Drive to Monarto', note:'About 40 minutes from Littlehampton.', tag:'drive'},
+        {t:'09:30', title:'Park opens — check in at the Information Hut', note:'Both experiences check in at the Visitor Centre hut on arrival.', tag:'park'},
+        {t:'10:30', title:'Lions 360 with the lion feed', note:'55 minutes. The feed add-on is 10+, so your son can do it. Sundays run at 10:30 and 12:40.', tag:'tour'},
+        {t:'12:00', title:'Lunch, keeper talks and the Zu-loop bus', note:'The free bus runs out to the viewing platforms — easiest way around with kids.', tag:'food'},
+        {t:'14:00', title:'Giraffe Safari — hand-feed the giraffes', note:'50 minutes, carrots provided, all ages. Sundays run at 10:45 and 2:00.', tag:'tour'},
+        {t:'15:15', title:'Leave for Hahndorf', note:'Dinner on Main Street.', tag:'drive'}
+      ];
+      d2.note = 'Two booked sessions today. The park closes above 40°C and experiences are cancelled with it — check the forecast the night before.';
+    }
+
+    patchBooking('b3', {
+      time:'14:00',
+      title:'Giraffe Safari — hand-feed',
+      note:'2:00 pm session, 50 min. All ages. About $80 adult / $65 child, park entry extra.',
+      phone:'(08) 8267 3255'
+    });
+
+    if(!s.bookings.some(b => b.id === 'b12')){
+      s.bookings.push({
+        id:'b12', day:'d2', time:'10:30', title:'Lions 360 + lion feed', type:'tour',
+        lead:1440, status:'todo', phone:'(08) 8267 3255',
+        note:'Feed is 10+, so your son can do it. 55 min. About $80 adult / $65 child, entry extra. Book the feed package.'
+      });
+    }
+
+    patchBooking('b5', {
+      note:'$60 each, 2 hrs, max 8 to a instructor, waist-deep water. Bookings essential and prepaid. Under-18s need a guardian signature on the consent form. A group lesson needs 3+ booked.'
+    });
+    s._v = 3;
+  }
+
   return s;
 }
 
