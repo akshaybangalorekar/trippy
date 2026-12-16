@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Holiday Planner</title>
+<title>Bhatkanti — holiday planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -506,7 +506,7 @@ td.num{text-align:right}
 
 <header class="topbar">
   <div class="topbar__in">
-    <button class="logo" data-act="tab" data-tab="trips"><span class="logo__dot"></span><span id="logoText">holidays</span></button>
+    <button class="logo" data-act="tab" data-tab="trips"><span class="logo__dot"></span><span id="logoText">bhatkanti</span></button>
     <nav class="segmented" id="segmented">
       <button data-act="tab" data-tab="trips">Trips</button>
       <button data-act="tab" data-tab="plan">Day plan</button>
@@ -900,7 +900,6 @@ function buildDays(start, end, place){
 function renderChrome(){
   const t = cur();
   const onTrips = route === 'trips' || !t;
-  document.getElementById('logoText').textContent = onTrips ? 'holidays' : t.name.toLowerCase();
 
   const strip = document.getElementById('dayNav');
   if(t && route === 'day'){
