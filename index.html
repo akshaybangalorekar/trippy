@@ -330,6 +330,11 @@ a:hover{border-bottom-color:var(--terra)}
 }
 .stay__name{font-size:13px; font-weight:500}
 .stay__meta{font-size:11.5px; color:var(--dim); margin-top:2px}
+.stay__addr{
+  display:block; font-size:11.5px; color:var(--dim); margin-top:4px; line-height:1.45;
+  border-bottom:1px dashed var(--line); padding-bottom:1px; overflow-wrap:anywhere;
+}
+.stay__addr:hover{color:var(--terra); border-bottom-color:color-mix(in srgb,var(--terra) 40%, transparent)}
 
 /* ---------- overview ---------- */
 .stats{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; margin-top:26px}
@@ -556,6 +561,7 @@ td.num{text-align:right; font-variant-numeric:tabular-nums}
   .panel{background:var(--surface); border:1px solid var(--line-soft); border-radius:14px; padding:14px 15px}
   .stay{padding:12px 0}
   .stay__name{font-size:15.5px}
+  .stay__addr{font-size:13px}
   .stay__meta{font-size:13px}
   .stay__nights{font-size:10.5px; padding:5px 8px}
 
@@ -762,6 +768,16 @@ const DEFAULTS = {
 };
 
 /* =========================================================
+   STAYS (fixed addresses)
+   ========================================================= */
+const STAYS = [
+  {name:'Littlehampton',  addr:'69 Easlea Rd, Littlehampton SA 5250',        nights:'2 nights', meta:'Sat 2 – Mon 4 Jan'},
+  {name:'Blewitt Springs', addr:'Blewitt Springs, South Australia',           nights:'2 nights', meta:'Mon 4 – Wed 6 Jan'},
+  {name:'American River',  addr:'29 Archibald St, American River SA 5221',    nights:'2 nights', meta:'Wed 6 – Fri 8 Jan'}
+];
+const mapsFor = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
+
+/* =========================================================
    STATE
    ========================================================= */
 let state = load();
@@ -769,14 +785,54 @@ let activeView = 'd1';
 let showBookings = false;
 let lastDay = 'd1';
 
+/* One-time corrections: real stay addresses, SeaLink's Dec 2026 timetable,
+   and the Cockle Train's summer running days. Runs on saved plans and on a
+   fresh plan, so "Reset" produces the corrected version too. */
+function migrate(s){
+  if(!s || (s._v || 1) >= 2) return s;
+  const patchBooking = (id, p) => { const b = s.bookings.find(x => x.id === id); if(b) Object.assign(b, p); };
+  const setItem = (dayId, match, p) => {
+    const d = s.days.find(x => x.id === dayId);
+    if(!d) return;
+    const it = d.items.find(i => i.title.includes(match));
+    if(it) Object.assign(it, p);
+  };
+
+  patchBooking('b2', {note:'69 Easlea Rd, Littlehampton SA 5250'});
+  patchBooking('b4', {note:'Blewitt Springs — 2 nights, 4–6 Jan'});
+  patchBooking('b9', {note:'29 Archibald St, American River SA 5221'});
+
+  patchBooking('b7',  {time:'08:50', note:'Check in by 8:20. SeaLink timetable from 10 Dec 2026.'});
+  patchBooking('b11', {time:'14:40', note:'Check in by 14:10 at Penneshaw.'});
+
+  patchBooking('b6', {title:'Cockle Train from Port Elliot', note:'Runs every day 27 Dec – 27 Jan. Port Elliot departs 10:20, 12:35 and 15:05. Buy tickets at the station.'});
+
+  setItem('d5', 'Check in at the ferry terminal', {t:'08:20', note:'20 minutes before departure, with the car.'});
+  setItem('d5', 'Ferry to Penneshaw', {t:'08:50'});
+  setItem('d7', 'Ferry check-in', {t:'14:10', note:'30 minutes before the 2:40 departure.'});
+  setItem('d7', 'Ferry to Cape Jervis', {t:'14:40'});
+  setItem('d4', 'Cockle Train', {
+    t:'15:05',
+    title:'Cockle Train from Port Elliot',
+    note:'Departs 3:05 pm, about 10 minutes to Victor Harbor. Last train back is 3:45 pm. Tickets at the station — no pre-booking.'
+  });
+
+  const d5 = s.days.find(x => x.id === 'd5');
+  if(d5 && d5.note && d5.note.includes('9:00')){
+    d5.note = 'SeaLink timetable from 10 Dec 2026: 8:50 am out of Cape Jervis. Seal Bay can cancel tours on Total Fire Ban days.';
+  }
+  s._v = 2;
+  return s;
+}
+
 function load(){
   try{
     const raw = localStorage.getItem(STORE_KEY);
-    if(!raw) return structuredClone(DEFAULTS);
+    if(!raw) return migrate(structuredClone(DEFAULTS));
     const parsed = JSON.parse(raw);
-    if(!parsed || !Array.isArray(parsed.days) || !Array.isArray(parsed.bookings)) return structuredClone(DEFAULTS);
-    return parsed;
-  }catch(e){ return structuredClone(DEFAULTS); }
+    if(!parsed || !Array.isArray(parsed.days) || !Array.isArray(parsed.bookings)) return migrate(structuredClone(DEFAULTS));
+    return migrate(parsed);
+  }catch(e){ return migrate(structuredClone(DEFAULTS)); }
 }
 function save(){
   try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
@@ -1103,13 +1159,13 @@ function renderRail(){
    RENDER — BOOKINGS PAGE (mobile tab)
    ========================================================= */
 function stayRows(){
-  return [
-    {name:'Littlehampton', nights:'2 nights', meta:'Sat 2 – Mon 4 Jan'},
-    {name:'Blewitt Springs', nights:'2 nights', meta:'Mon 4 – Wed 6 Jan'},
-    {name:'American River', nights:'2 nights', meta:'Wed 6 – Fri 8 Jan'}
-  ].map(s => `<div class="stay">
+  return STAYS.map(s => `<div class="stay">
       <span class="stay__nights">${s.nights}</span>
-      <div><div class="stay__name">${s.name}</div><div class="stay__meta">${s.meta}</div></div>
+      <div style="min-width:0">
+        <div class="stay__name">${s.name}</div>
+        <div class="stay__meta">${s.meta}</div>
+        <a class="stay__addr" href="${mapsFor(s.addr)}" target="_blank" rel="noopener">${s.addr}</a>
+      </div>
     </div>`).join('');
 }
 
@@ -1350,7 +1406,7 @@ document.addEventListener('click', e => {
   else if(act === 'close-modal'){ closeModal(); }
   else if(act === 'reset'){
     if(confirm('Reset the plan to the original itinerary and bookings? Anything you added will be removed.')){
-      state = structuredClone(DEFAULTS); activeView = 'd1'; render();
+      state = migrate(structuredClone(DEFAULTS)); activeView = 'd1'; showBookings = false; render();
     }
   }
   else if(act === 'export-json'){
