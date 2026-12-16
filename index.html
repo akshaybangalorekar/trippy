@@ -188,9 +188,45 @@ mark{background:linear-gradient(180deg, transparent 56%, var(--hl) 56%); color:i
 }
 
 /* ---------- timeline ---------- */
-.tl{margin-top:24px}
-.tl-row{display:grid; grid-template-columns:66px minmax(0,1fr); align-items:start}
-.tl-rail{display:none}
+.tl{margin-top:20px}
+.tl-row{display:grid; grid-template-columns:64px 26px minmax(0,1fr); align-items:start}
+.tl-rail{position:relative; display:flex; justify-content:center; height:100%}
+.tl-rail::before{content:''; position:absolute; top:0; bottom:-10px; left:50%; width:1.5px; background:var(--line); transform:translateX(-50%)}
+.tl-dot{position:relative; z-index:1; width:9px; height:9px; border-radius:50%; background:#fff; border:1.5px solid var(--ink); margin-top:23px}
+.tl-conn{display:grid; grid-template-columns:64px 26px minmax(0,1fr); align-items:stretch; min-height:38px}
+.tl-conn__line{position:relative}
+.tl-conn__line::before{content:''; position:absolute; top:0; bottom:0; left:50%; width:0; border-left:1.5px dashed #D8D0BC; transform:translateX(-50%)}
+.tl-conn__pill{grid-column:3; display:flex; align-items:center; gap:6px; padding-left:12px; font-size:11.5px; color:var(--muted)}
+.tl-conn__pill b{font-weight:600; color:var(--ink-2)}
+.day-sum{display:flex; gap:18px; flex-wrap:wrap; margin-top:16px; font-size:12.5px; color:var(--muted)}
+.day-sum b{color:var(--ink); font-weight:600}
+.who{display:flex; flex-wrap:wrap; gap:5px; margin-top:9px}
+.who span{font-size:10.5px; font-weight:500; padding:2.5px 8px; border-radius:6px; background:var(--cream); color:var(--muted)}
+.who .k{background:#FFF3C4; color:#7A5C00}
+.who .s{background:#F7E3DC; color:#9A3B22}
+.who .e{background:var(--green); color:var(--green-ink)}
+.who .w{background:#E7EEF5; color:#2F4A6B}
+.opt-head{display:flex; align-items:center; gap:12px; margin:30px 0 12px; font-size:13.5px; font-weight:600}
+.opt-head::after{content:''; flex:1; height:1px; background:var(--line)}
+.opt-head span{font-weight:400; color:var(--muted); font-size:12.5px}
+.opt-card{
+  display:flex; gap:12px; align-items:flex-start;
+  background:var(--cream); border:1.5px dashed var(--line); border-radius:var(--r);
+  padding:13px 16px; margin-bottom:8px; cursor:pointer;
+  transition:border-color .16s ease, background .16s ease, opacity .16s ease;
+  opacity:.72;
+}
+.opt-card:hover{opacity:1; border-color:var(--ink); background:#fff}
+.opt-card__body{flex:1; min-width:0}
+.opt-card__title{font-size:14.5px; font-weight:600; line-height:1.35}
+.opt-card__note{font-size:13px; color:var(--ink-2); margin-top:3px; line-height:1.5}
+.opt-card__meta{font-size:11.5px; color:var(--muted); margin-top:6px}
+.opt-card__add{
+  flex:0 0 auto; width:28px; height:28px; border-radius:50%;
+  border:1.5px solid var(--line); background:#fff; color:var(--ink);
+  display:flex; align-items:center; justify-content:center; font-size:16px; line-height:1;
+}
+.opt-card:hover .opt-card__add{border-color:var(--ink)}
 .tl-time{
   font-size:13px; font-weight:600; color:var(--ink);
   padding-top:19px; white-space:nowrap; letter-spacing:-.01em;
@@ -380,6 +416,15 @@ td.num{text-align:right}
   box-shadow:0 0 0 3px rgba(253,230,138,.5);
 }
 .field-row{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+.checks{display:flex; flex-wrap:wrap; gap:8px}
+.field .check{
+  display:inline-flex; align-items:center; gap:7px; margin:0;
+  font-size:13px; font-weight:500; letter-spacing:0; text-transform:none; color:var(--ink-2);
+  background:var(--cream); border:1.5px solid var(--line); border-radius:999px; padding:7px 13px;
+  cursor:pointer;
+}
+.field .check input{accent-color:var(--ink); margin:0; width:15px; height:15px}
+.field .check:has(input:checked){background:#fff; border-color:var(--ink); color:var(--ink)}
 .modal__foot{display:flex; gap:8px; align-items:center; margin-top:22px}
 .modal__foot .spacer{flex:1}
 .modal__err{display:none; color:#B04A2B; font-size:12.5px; margin-top:10px}
@@ -426,10 +471,16 @@ td.num{text-align:right}
   .chip--stops,.chip--rel,.day-actions{display:none !important}
   .callout{font-size:13.5px; padding:12px 15px}
   .tl{margin-top:18px}
-  .tl-row{grid-template-columns:58px minmax(0,1fr)}
+  .tl-row{grid-template-columns:54px 20px minmax(0,1fr)}
+  .tl-conn{grid-template-columns:54px 20px minmax(0,1fr)}
+  .tl-conn__pill{font-size:11px; padding-left:10px}
+  .opt-card{padding:12px 14px}
   .tl-time{font-size:12.5px; padding-top:18px}
   .tl-card{padding:14px 15px; margin-bottom:10px}
-  .tl-card__title{font-size:15px}
+  .tl-card__title{font-size:15px; flex:1 1 100%}
+  .tl-card__head{flex-wrap:wrap}
+  .tl-actions{margin-left:auto}
+  .opt-card__title{font-size:14px}
   .tl-card__note{font-size:13.5px}
   .tag{display:none}
   .tl-actions{opacity:1}
@@ -752,6 +803,108 @@ const LEAD_OPTIONS = [
   {v:120, t:'2 hours before'}, {v:1440, t:'1 day before'}, {v:2880, t:'2 days before'}
 ];
 
+
+/* =========================================================
+   DAY OPTIONS — South Australia
+   dur = minutes at the stop, drive = minutes from the previous
+   selected stop, km = rough road distance. who: k=kids,
+   e=easy for a senior, s=senior may sit this out, w=walk/trek
+   ========================================================= */
+const OPT = (title, note, tag, dur, drive, km, who, sel, at) =>
+  ({title, note, tag, dur, drive, km, who: who || '', sel: !!sel, at: at || null});
+
+const DAY_START = {d1:'09:35', d2:'08:45', d3:'09:00', d4:'08:45', d5:'07:00', d6:'07:45', d7:'10:00'};
+
+const SA_OPTIONS = {
+  d1: [
+    OPT('Adelaide Central Market','Grazing lunch, cheese, fruit and good coffee. The easiest first stop after a flight.','food',60,25,12,'ke',true),
+    OPT("Haigh's Chocolate Factory tour",'Parkside. Short tour and a shop; check the times and book the 12:00.','tour',45,10,4,'ke',true),
+    OPT('Glenelg beach and jetty','Flat sand, a jetty walk and ice cream. The gentlest first beach.','outdoors',90,25,11,'ke'),
+    OPT('Popeye ferry on the River Torrens','Thirty minutes on the water right in the middle of the city.','outdoors',30,15,5,'ke'),
+    OPT('Adelaide Botanic Garden','Shaded paths, the conservatory, benches everywhere.','outdoors',60,10,3,'e'),
+    OPT('Rundle Mall and Adelaide Arcade','The bronze pigs, the buskers, the old arcade.','shop',45,8,2,'ke'),
+    OPT('Hahndorf Main Street and lolly shops','German bakeries, the lolly shop, plenty of places to sit.','food',90,30,25,'ke',true),
+    OPT('Beerenberg strawberry picking','Pick your own punnet. Season runs November to April.','outdoors',60,6,3,'ke'),
+    OPT('Hahndorf Farm Barn','Hand-feed the lambs and calves. Short loop, easy underfoot.','park',60,6,3,'ke'),
+    OPT('Mount Lofty Summit lookout','The best view over Adelaide, five minutes from the car park.','outdoors',30,20,15,'ke'),
+    OPT("The Cedars — Hans Heysen's studio",'Artist home and garden. Quiet, mostly flat, and rarely busy.','tour',60,10,6,'e'),
+    OPT("Melba's Chocolate Factory, Woodside",'Watch the line run, buy the seconds box.','tour',45,15,12,'ke'),
+    OPT('Check in at Littlehampton','Bags down, then dinner on Hahndorf Main Street.','stay',30,20,15,'e',true)
+  ],
+  d2: [
+    OPT('Lions 360 with the lion feed','Sunday sessions 10:30 and 12:40. The feed is 10+, so he can do it.','tour',75,40,40,'ke',true,'10:30'),
+    OPT('Zu-loop bus circuit','Free hop-on bus out to the viewing platforms.','park',45,5,2,'ke',true),
+    OPT('Lunch at the visitor centre cafe','Air-conditioned refuge when it is 38 degrees outside.','food',45,2,0,'e',true),
+    OPT('Giraffe Safari hand-feed','Sunday sessions 10:45 and 2:00. All ages, carrots provided.','tour',50,5,2,'ke',true,'14:00'),
+    OPT('Keeper talk at the cheetahs or meerkats','Short, shaded, and right by the cafe.','park',30,5,1,'ke'),
+    OPT('Murray Bridge riverfront','Stretch the legs on the way out: pelicans, a playground, a bakery.','outdoors',45,25,25,'ke'),
+    OPT('Monarto Conservation Park walk','Mallee scrub loop, two kilometres, no shade.','outdoors',60,10,6,'w'),
+    OPT('Hahndorf dinner on Main Street','Book ahead — the first weekend of January is packed.','food',90,40,35,'ke')
+  ],
+  d3: [
+    OPT('Beerenberg strawberry picking','Early is cooler and the rows are quieter.','outdoors',60,5,3,'ke',true),
+    OPT('Hahndorf Farm Barn','Feed the animals before the drive south.','park',60,5,3,'ke',true),
+    OPT('Main Street and mini golf','Eighteen holes behind the main street.','outdoors',60,5,2,'ke',true),
+    OPT('Lunch at the German Cake Shop','Sit down, order the strudel.','food',45,2,0,'e'),
+    OPT('Urimbirra Wildlife Park','Koalas, kangaroos and a feed bag at the gate, 45 minutes south.','park',60,55,55,'ke'),
+    OPT('Granite Island and the horse tram','Tram over the causeway, then the loop walk. Mum can ride and wait.','outdoors',90,15,8,'ke',true),
+    OPT('SA Whale Centre, Victor Harbor','Good on a hot or windy afternoon.','tour',60,5,2,'ke'),
+    OPT('Horseshoe Bay, Port Elliot','Calm shallow water, rocks to climb, grass to sit on.','outdoors',60,12,9,'ke'),
+    OPT('Cockle Train, Victor Harbor to Port Elliot','Buy at the station on the day. Last train back is 3:45 pm.','tour',60,2,0,'ke'),
+    OPT("d'Arenberg Cube, McLaren Vale",'Surreal building, gallery and lunch, 20 minutes from the house.','tour',75,35,30,'e'),
+    OPT('Check in at Blewitt Springs','Unpack, then an early dinner.','stay',30,40,30,'e',true)
+  ],
+  d4: [
+    OPT('Kombi Surf group lesson, Middleton','Two hours, waist-deep water, eight to an instructor, all gear supplied.','tour',120,60,60,'k',true),
+    OPT('Surf & Sun lesson (backup)','Seven session times a day and online booking. Same beach.','tour',120,5,0,'k'),
+    OPT('Port Elliot Bakery','The donut queue is worth it.','food',30,15,12,'ke',true),
+    OPT('Horseshoe Bay swim and cliff walk','Swim first, then the short walk around the point.','outdoors',90,5,3,'ke',true),
+    OPT('Cockle Train, Port Elliot to Victor Harbor','10:20, 12:35 or 3:05. Ten minutes on the train.','tour',45,5,3,'ke'),
+    OPT('Middleton beach play','Wide sand, patrolled in summer, easy parking.','outdoors',60,5,3,'ke'),
+    OPT('Goolwa wharf and paddle steamer','Wharf markets and the Oscar W if it is running.','tour',90,20,18,'ke'),
+    OPT('Granite Island and the horse tram','Combine with the Cockle Train for a car-free afternoon.','outdoors',90,25,22,'ke'),
+    OPT('Urimbirra Wildlife Park','Feeding bag at the gate; good if the surf is blown out.','park',60,20,18,'ke'),
+    OPT('Back to Blewitt Springs, early night','Tomorrow starts at seven for the ferry.','rest',30,55,50,'e',true)
+  ],
+  d5: [
+    OPT('Ferry: Cape Jervis to Penneshaw, 8:50','Check in by 8:20 with the car. Forty-five minutes across.','ferry',45,75,75,'ke',true,'08:50'),
+    OPT('Fuel and groceries at Penneshaw','Top up here — supplies thin out further west.','rest',20,5,1,'e',true),
+    OPT('Prospect Hill, 512 steps','Best view on the island. Mum can wait at the bottom with the car.','outdoors',45,10,6,'s',true),
+    OPT('Lunch at American River or Kingscote','Oysters and fish and chips either way.','food',45,20,18,'ke',true),
+    OPT('Seal Bay guided beach tour','Book the guided tour, not just entry. Cancelled on fire-ban days.','tour',60,40,35,'ke',true),
+    OPT('Raptor Domain birds of prey','Mid-afternoon shows, easy seating.','tour',60,5,4,'ke'),
+    OPT('Kangaroo Island Wildlife Park','Koalas and a lot of kangaroos to feed.','park',60,15,12,'ke'),
+    OPT('Penneshaw beach and bakery','Twenty minutes from the ferry, flat and calm.','outdoors',45,5,2,'ke'),
+    OPT('Cape Willoughby lighthouse','Dirt road in, guided tours on the hour.','tour',60,25,22,'e'),
+    OPT('American River pelican feeding','Pelicans on the wharf, oysters shucked at the shed.','food',45,35,30,'e'),
+    OPT('Penguin tour at Kingscote','Evening tour, book ahead. Thirty minutes from the house.','tour',60,30,28,'ke'),
+    OPT('Check in at American River','Bags down.','stay',30,30,28,'e',true)
+  ],
+  d6: [
+    OPT('Quad bike tour, Vivonne Bay','About 110 minutes. Check the minimum age — some rides are 12+.','tour',110,80,80,'k',true),
+    OPT('Little Sahara sandboarding','Toboggans for hire at the dune. Fifteen minutes away.','outdoors',60,15,12,'k',true),
+    OPT('Lunch at the Vivonne Bay General Store','Burgers and chips; the only shop for miles.','food',30,5,3,'ke',true),
+    OPT('Remarkable Rocks','Paved path to the rocks, then granite to scramble over.','outdoors',45,35,30,'ke',true),
+    OPT('Admirals Arch','Boardwalk down to the arch, fur seals below.','outdoors',30,10,8,'ke',true),
+    OPT('Cape du Couedic lighthouse','Short walk from the Arch car park.','outdoors',20,5,3,'e'),
+    OPT('Flinders Chase visitor centre','Maps, toilets, shade and a decent coffee.','rest',30,15,12,'e'),
+    OPT('Kelly Hill Caves','Guided cave tour. Cool inside on a hot day.','tour',60,30,25,'ke'),
+    OPT('Hanson Bay koala walk','Flat loop under the eucalypts.','outdoors',45,15,12,'ke'),
+    OPT('Stokes Bay rock pool','Crawl through the rocks to the hidden beach. Not for Mum.','outdoors',45,40,35,'ks'),
+    OPT('Vivonne Bay beach','One of the island\'s best swimming beaches.','outdoors',45,10,8,'ke'),
+    OPT('Drive back to American River','About two hours. Watch for wildlife at dusk.','drive',120,120,110,'e',true)
+  ],
+  d7: [
+    OPT('Kingscote pelican feeding','On the wharf, usually late morning — ask locally.','park',30,30,28,'ke',true),
+    OPT('KI Marine Centre','Touch tanks and a big tank; forty-five minutes.','tour',45,5,2,'ke',true),
+    OPT('Lunch in Kingscote','Bakery or the pub, both quick.','food',60,2,0,'ke',true),
+    OPT('Penneshaw beach','Kill an hour before check-in.','outdoors',30,45,40,'ke'),
+    OPT('Ferry: Penneshaw to Cape Jervis, 14:40','Check in by 14:10.','ferry',45,45,45,'ke',true,'14:40'),
+    OPT('Adelaide Central Market on the way home','If you land before six and the stalls are still open.','food',45,120,110,'ke'),
+    OPT('Glenelg for a last sunset','Twenty-five minutes from the airport road.','outdoors',60,25,22,'ke')
+  ]
+};
+
 /* =========================================================
    MIGRATIONS (operate on a single trip)
    ========================================================= */
@@ -804,6 +957,32 @@ function migrate(s){
     }
     patchBooking('b5', {note:'$60 each, 2 hrs, max 8 to a instructor, waist-deep water. Bookings essential and prepaid. Under-18s need a guardian signature on the consent form. A group lesson needs 3+ booked.'});
     s._v = 3;
+  }
+
+  if((s._v || 1) < 4){
+    const isSA = s.id === 'sa' || s.name === 'South Australia';
+    if(isSA){
+      s.days.forEach(d => {
+        if(SA_OPTIONS[d.id]){
+          d.start = DAY_START[d.id] || '09:00';
+          d.items = SA_OPTIONS[d.id].map(o => ({
+            id: uid(), title: o.title, note: o.note, tag: o.tag,
+            dur: o.dur, drive: o.drive, km: o.km, who: o.who,
+            selected: o.sel, at: o.at, done: false
+          }));
+        }
+      });
+    } else {
+      s.days.forEach(d => {
+        if(!d.start) d.start = '09:00';
+        (d.items || []).forEach(it => {
+          if(it.selected === undefined) it.selected = true;
+          if(it.dur === undefined) it.dur = 60;
+          if(it.drive === undefined) it.drive = 15;
+        });
+      });
+    }
+    s._v = 4;
   }
 
   if(!Array.isArray(s.days)) s.days = [];
@@ -947,7 +1126,7 @@ function renderTabs(){
 function renderTrips(){
   const trips = state.trips;
   const cards = trips.map(t => {
-    const stops = t.days.reduce((a, d) => a + d.items.length, 0);
+    const stops = t.days.reduce((a, d) => a + d.items.filter(i => i.selected).length, 0);
     const todo = t.bookings.filter(b => b.status !== 'booked').length;
     return `<div class="trip-card ${t.id === state.active ? 'is-active' : ''}" data-act="open-trip" data-id="${t.id}">
       <div class="trip-card__top">
@@ -990,41 +1169,82 @@ function renderTrips(){
 /* =========================================================
    RENDER — DAY
    ========================================================= */
+function scheduleDay(d){
+  let t = toMin(d.start || '09:00');
+  const sel = d.items.filter(i => i.selected);
+  return sel.map(it => {
+    const drive = it.drive || 0;
+    const arrive = it.at ? toMin(it.at) : t + drive;
+    const dur = it.dur || 60;
+    t = arrive + dur;
+    return {it, arrive, depart: arrive + dur, drive};
+  });
+}
+const hm = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m % 60).padStart(2,'0');
+const fmtMin = m => {
+  if(!m) return '0m';
+  const hh = Math.floor(m/60), mm = m % 60;
+  return (hh ? hh + 'h' : '') + (mm ? (hh ? ' ' : '') + mm + 'm' : '');
+};
+const WHO = {k:['k','Kids'], e:['e','Easy'], s:['s','Mum sits out'], w:['w','Walk']};
+const whoChips = w => !w ? '' : `<div class="who">${[...w].filter(c => WHO[c]).map(c => `<span class="${WHO[c][0]}">${WHO[c][1]}</span>`).join('')}</div>`;
+
 function renderDay(){
   const t = cur();
   if(!t) return renderTrips();
   const d = dayById(activeView) || t.days[0];
   if(!d) return renderTrips();
   const idx = t.days.indexOf(d);
-  const items = [...d.items].sort((a, b) => toMin(a.t) - toMin(b.t));
-  const stayChip = d.stay ? `<span class="chip chip--stay">Stay · ${esc(d.stay)}</span>` : '';
+  const sch = scheduleDay(d);
+  const rest = d.items.filter(i => !i.selected);
+  const totalDur = sch.reduce((a, s) => a + (s.it.dur || 0), 0);
+  const totalDrive = sch.reduce((a, s, i) => a + (i ? (s.drive || 0) : 0), 0);
 
   let rows = '';
-  items.forEach((it, i) => {
-    const p = fmtTimeParts(it.t);
-    const origIdx = d.items.indexOf(it);
-    rows += `<div class="tl-row ${it.done ? 'is-done' : ''}" style="animation:fadeUp .3s cubic-bezier(.2,.7,.3,1) both;animation-delay:${Math.min(i*30,240)}ms">
+  sch.forEach((s, i) => {
+    const it = s.it;
+    const p = fmtTimeParts(hm(s.arrive));
+    rows += `<div class="tl-row">
       <div class="tl-time">${p.main}<i>${p.ap}</i></div>
-      <div class="tl-card" data-act="edit-item" data-day="${d.id}" data-idx="${origIdx}">
+      <div class="tl-rail"><span class="tl-dot"></span></div>
+      <div class="tl-card" data-act="edit-option" data-id="${it.id}">
         <div class="tl-card__head">
           <span class="tl-card__title">${esc(it.title)}</span>
-          ${it.tag ? `<span class="tag t-${esc(it.tag)}">${esc(it.tag)}</span>` : ''}
+          ${it.tag ? `<span class="tag">${esc(it.tag)}</span>` : ''}
           <span class="tl-actions">
-            <button class="icon-btn done-btn" title="Mark done" data-act="toggle-item" data-day="${d.id}" data-idx="${origIdx}">
-              <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-            </button>
-            <button class="icon-btn" title="Edit" data-act="edit-item" data-day="${d.id}" data-idx="${origIdx}">
-              <svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>
-            </button>
-            <button class="icon-btn is-danger" title="Remove" data-act="del-item" data-day="${d.id}" data-idx="${origIdx}">
-              <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            ${i > 0 ? `<button class="icon-btn" title="Move earlier" data-act="move-option" data-id="${it.id}" data-dir="-1">
+              <svg viewBox="0 0 24 24"><path d="M18 15l-6-6-6 6"/></svg></button>` : ''}
+            ${i < sch.length - 1 ? `<button class="icon-btn" title="Move later" data-act="move-option" data-id="${it.id}" data-dir="1">
+              <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>` : ''}
+            <button class="icon-btn" title="Take out of the plan" data-act="toggle-option" data-id="${it.id}">
+              <svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7z"/><path d="M4 4l16 16"/></svg>
             </button>
           </span>
         </div>
         ${it.note ? `<p class="tl-card__note">${esc(it.note)}</p>` : ''}
+        ${whoChips(it.who)}
+        <div class="opt-card__meta" style="opacity:.85">${it.dur || 60} min here${it.at ? ` · fixed ${esc(fmtTime(it.at))}` : ''}${it.km ? ` · ${it.km} km in` : ''}</div>
       </div>
     </div>`;
+    if(i < sch.length - 1){
+      const nx = sch[i + 1];
+      rows += `<div class="tl-conn">
+        <div></div>
+        <div class="tl-conn__line"></div>
+        <div class="tl-conn__pill">${nx.drive ? `<b>${nx.drive} min</b>${nx.it.km ? ` · ${nx.it.km} km` : ''} drive` : '<span>short hop</span>'}</div>
+      </div>`;
+    }
   });
+
+  const opts = rest.map(it => `<div class="opt-card" data-act="toggle-option" data-id="${it.id}">
+      <div class="opt-card__body">
+        <div class="opt-card__title">${esc(it.title)}</div>
+        ${it.note ? `<div class="opt-card__note">${esc(it.note)}</div>` : ''}
+        <div class="opt-card__meta">${it.dur || 60} min${it.km ? ` · ${it.km} km` : ''}${it.drive ? ` · ${it.drive} min drive` : ''}${it.at ? ` · fixed ${esc(fmtTime(it.at))}` : ''}</div>
+        ${whoChips(it.who)}
+      </div>
+      <span class="opt-card__add">+</span>
+    </div>`).join('');
 
   const maps = [];
   if(d.maps)  maps.push(`<a href="${esc(d.maps.url)}" target="_blank" rel="noopener">${esc(d.maps.label)} ↗</a>`);
@@ -1044,23 +1264,30 @@ function renderDay(){
         <h2 class="day-title">${titleHtml}</h2>
         <div class="day-sub">
           ${d.region ? `<span class="chip chip--region">${esc(d.region)}</span>` : ''}
-          ${stayChip}
-          <span class="chip chip--stops">${items.length} stop${items.length === 1 ? '' : 's'}</span>
+          ${d.stay ? `<span class="chip chip--stay">Stay · ${esc(d.stay)}</span>` : ''}
+          <span class="chip chip--stops">starts ${esc(fmtTime(d.start || '09:00'))}</span>
           <span class="chip chip--rel">${relDay(d.date)}</span>
         </div>
       </div>
     </div>
     <div class="day-actions">
       <button class="btn btn--sm" data-act="edit-day" data-id="${d.id}">Edit day</button>
-      <button class="btn btn--sm" data-act="add-item" data-day="${d.id}">+ Add a stop</button>
+      <button class="btn btn--sm" data-act="add-item" data-day="${d.id}">+ Add an option</button>
+    </div>
+    <div class="day-sum">
+      <span><b>${fmtMin(totalDur)}</b> at stops</span>
+      <span><b>${fmtMin(totalDrive)}</b> driving</span>
+      <span><b>${sch.length}</b> in the plan</span>
+      <span><b>${rest.length}</b> left out</span>
     </div>
     ${d.note ? `<div class="callout anim anim-2"><span class="callout__mark">Note</span><span>${esc(d.note)}</span></div>` : ''}
     <div class="tl anim anim-2">
-      ${rows || `<p style="color:var(--muted);font-size:14px;margin-left:66px">Nothing planned yet — add the first stop below.</p>`}
+      ${rows || `<p style="color:var(--muted);font-size:14px;margin-left:90px">Nothing chosen yet — pick from the options below.</p>`}
     </div>
     <div class="add-row">
-      <button class="btn btn--sm btn--ghost" data-act="add-item" data-day="${d.id}">+ Add a stop</button>
+      <button class="btn btn--sm btn--ghost" data-act="add-item" data-day="${d.id}">+ Add your own option</button>
     </div>
+    ${rest.length ? `<div class="opt-head">Also possible <span>tap to add to the day</span></div><div class="anim anim-3">${opts}</div>` : ''}
     ${maps.length ? `<div class="maps-line"><span>Maps</span>${maps.join('')}</div>` : ''}
     <div class="daynav">
       ${idx > 0 ? `<button class="btn" data-act="goto" data-view="${t.days[idx-1].id}">← Day ${idx}</button>` : '<span class="spacer"></span>'}
@@ -1075,13 +1302,13 @@ function renderDay(){
 function renderOverview(){
   const t = cur();
   if(!t) return renderTrips();
-  const totalStops = t.days.reduce((a, d) => a + d.items.length, 0);
+  const totalStops = t.days.reduce((a, d) => a + d.items.filter(i => i.selected).length, 0);
   const bookedCount = t.bookings.filter(b => b.status === 'booked').length;
   const todoCount = t.bookings.length - bookedCount;
 
   const cards = t.days.map((d, i) => {
-    const preview = [...d.items].sort((a, b) => toMin(a.t) - toMin(b.t)).slice(0, 3)
-      .map(it => `<span class="mini-tag">${esc(fmtTime(it.t))}</span>`).join('');
+    const preview = scheduleDay(d).slice(0, 3)
+      .map(s => `<span class="mini-tag">${esc(hm(s.arrive))}</span>`).join('');
     return `<button class="day-card" data-act="goto" data-view="${d.id}">
       <span class="day-card__d">Day ${i+1} · ${esc(dayLabel(d))}</span>
       <span class="day-card__t">${esc(d.title)}</span>
@@ -1253,6 +1480,8 @@ function bindForm(){
     const fd = new FormData(form);
     const data = {};
     for(const [k, v] of fd.entries()) data[k] = typeof v === 'string' ? v.trim() : v;
+    const whoBoxes = form.querySelectorAll('input[name=who]');
+    if(whoBoxes.length) data.who = [...form.querySelectorAll('input[name=who]:checked')].map(c => c.value).join('');
     const err = modalSubmit ? modalSubmit(data) : null;
     if(err){
       const el = modal.querySelector('#merr');
@@ -1278,39 +1507,65 @@ const fieldFoot = (label, extra) => `
         <button type="submit" class="btn btn--sm btn--primary">${label}</button>
       </div>`;
 
-/* ---------- stop ---------- */
-function openItemModal(dayId, idx){
+/* ---------- option ---------- */
+function openItemModal(opts){
+  opts = opts || {};
   const t = cur();
-  const d = (dayId && t.days.find(x => x.id === dayId)) || t.days[0];
-  const item = idx != null ? d.items[idx] : null;
+  let owner = opts.id ? t.days.find(x => x.items.some(i => i.id === opts.id)) : null;
+  const it = opts.id && owner ? owner.items.find(i => i.id === opts.id) : null;
+  const d = owner || t.days.find(x => x.id === opts.day) || t.days[0];
+  const cur0 = it || {title:'', note:'', tag:'tour', dur:60, drive:15, km:0, at:null, who:'', selected:true};
   modalSubmit = (data) => {
-    if(!data.title) return 'Give the stop a name.';
-    const target = t.days.find(x => x.id === data.day);
-    if(item){
-      item.t = data.t; item.title = data.title; item.note = data.note || ''; item.tag = data.tag;
-      if(data.day !== d.id){ d.items.splice(idx, 1); target.items.push(item); }
+    if(!data.title) return 'Give it a name.';
+    const payload = {
+      title:data.title, note:data.note || '', tag:data.tag || 'tour',
+      dur: Math.max(0, Number(data.dur) || 60),
+      drive: Math.max(0, Number(data.drive) || 0),
+      km: Math.max(0, Number(data.km) || 0),
+      at: data.at || null, who: data.who || ''
+    };
+    const target = t.days.find(x => x.id === data.day) || d;
+    if(it){
+      Object.assign(it, payload);
+      if(owner && target.id !== owner.id){
+        owner.items = owner.items.filter(i => i.id !== it.id);
+        target.items.push(it);
+      }
     } else {
-      target.items.push({t:data.t, title:data.title, note:data.note || '', tag:data.tag, done:false});
+      target.items.push({id:uid(), ...payload, selected:true, done:false});
     }
-    activeView = data.day;
+    activeView = target.id;
     return null;
   };
   openModal(`
-    <div class="modal__title">${item ? 'Edit stop' : 'Add a stop'}</div>
-    <div class="modal__sub">${item ? 'Change the time, name or note.' : 'Anything you want on the plan — a drive, a meal, a stop.'}</div>
+    <div class="modal__title">${it ? 'Edit option' : 'Add an option'}</div>
+    <div class="modal__sub">Anything you might do — the plan places it for you and you can move it around.</div>
     <form id="mform">
+      <div class="field"><label>What</label><input type="text" name="title" value="${esc(cur0.title)}" placeholder="e.g. Beach and ice cream" required></div>
+      <div class="field"><label>Note</label><textarea name="note" placeholder="Why it is worth it, who it suits">${esc(cur0.note || '')}</textarea></div>
       <div class="field-row">
-        <div class="field"><label>Time</label><input type="time" name="t" value="${esc(item ? item.t : '12:00')}" required></div>
         <div class="field"><label>Day</label>
           <select name="day">${t.days.map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
         </div>
+        <div class="field"><label>Fixed time (optional)</label><input type="time" name="at" value="${esc(cur0.at || '')}"></div>
       </div>
-      <div class="field"><label>What</label><input type="text" name="title" value="${esc(item ? item.title : '')}" placeholder="e.g. Coffee at the market" required></div>
-      <div class="field"><label>Note</label><textarea name="note" placeholder="Anything worth remembering">${esc(item ? item.note : '')}</textarea></div>
-      <div class="field"><label>Tag</label>
-        <select name="tag">${TAGS.map(x => `<option value="${x}" ${item && item.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      <div class="field-row">
+        <div class="field"><label>Minutes there</label><input type="number" name="dur" min="0" step="5" value="${cur0.dur || 60}"></div>
+        <div class="field"><label>Drive in (min)</label><input type="number" name="drive" min="0" step="5" value="${cur0.drive || 0}"></div>
       </div>
-      ${fieldFoot(item ? 'Save' : 'Add stop', item ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="del-item" data-day="${d.id}" data-idx="${idx}">Delete</button>` : '')}
+      <div class="field-row">
+        <div class="field"><label>Distance (km)</label><input type="number" name="km" min="0" step="1" value="${cur0.km || 0}"></div>
+        <div class="field"><label>Tag</label>
+          <select name="tag">${TAGS.map(x => `<option value="${x}" ${cur0.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field"><label>Good for</label>
+        <div class="checks">
+          ${[['k','Kids'],['e','Easy for Mum'],['s','Mum may sit out'],['w','Walk or trek']].map(([v,l]) =>
+            `<label class="check"><input type="checkbox" name="who" value="${v}" ${(cur0.who||'').includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}
+        </div>
+      </div>
+      ${fieldFoot(it ? 'Save' : 'Add option', it ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="del-item" data-id="${it.id}">Delete</button>` : '')}
     </form>`);
 }
 
@@ -1413,6 +1668,7 @@ function openDayModal(dayId){
     d.region = data.region || '';
     d.stay = data.stay || '';
     d.note = data.note || '';
+    if(data.start) d.start = data.start;
     return null;
   };
   openModal(`
@@ -1421,7 +1677,10 @@ function openDayModal(dayId){
     <form id="mform">
       <div class="field"><label>Title</label><input type="text" name="title" value="${esc(d.title)}" placeholder="e.g. Drive to the coast" required></div>
       <div class="field"><label>Area (optional)</label><input type="text" name="region" value="${esc(d.region || '')}" placeholder="e.g. Fleurieu Peninsula"></div>
-      <div class="field"><label>Staying at (optional)</label><input type="text" name="stay" value="${esc(d.stay || '')}" placeholder="e.g. Port Elliot"></div>
+      <div class="field-row">
+        <div class="field"><label>Staying at (optional)</label><input type="text" name="stay" value="${esc(d.stay || '')}" placeholder="e.g. Port Elliot"></div>
+        <div class="field"><label>Day starts</label><input type="time" name="start" value="${esc(d.start || '09:00')}"></div>
+      </div>
       <div class="field"><label>Note (optional)</label><textarea name="note" placeholder="Anything to remember about this day">${esc(d.note || '')}</textarea></div>
       ${fieldFoot('Save')}
     </form>`);
@@ -1492,15 +1751,35 @@ document.addEventListener('click', e => {
     closeModal(); render();
   }
   else if(act === 'edit-day'){ openDayModal(el.dataset.id); }
-  else if(act === 'add-item'){ openItemModal(el.dataset.day || (route === 'day' ? activeView : cur().days[0].id)); }
-  else if(act === 'edit-item'){ openItemModal(el.dataset.day, Number(el.dataset.idx)); }
+  else if(act === 'add-item'){ openItemModal({day: el.dataset.day || (route === 'day' ? activeView : cur().days[0].id)}); }
+  else if(act === 'edit-item' || act === 'edit-option'){ openItemModal({id: el.dataset.id}); }
   else if(act === 'del-item'){
-    const d = dayById(el.dataset.day);
-    if(d){ d.items.splice(Number(el.dataset.idx), 1); closeModal(); render(); }
+    const t = cur();
+    t.days.forEach(d => { d.items = d.items.filter(i => i.id !== el.dataset.id); });
+    closeModal(); render();
   }
-  else if(act === 'toggle-item'){
-    const d = dayById(el.dataset.day);
-    if(d){ const it = d.items[Number(el.dataset.idx)]; it.done = !it.done; render(); }
+  else if(act === 'toggle-option'){
+    const t = cur();
+    for(const d of t.days){
+      const it = d.items.find(i => i.id === el.dataset.id);
+      if(it){ it.selected = !it.selected; break; }
+    }
+    render();
+  }
+  else if(act === 'move-option'){
+    const t = cur();
+    const dir = Number(el.dataset.dir);
+    for(const d of t.days){
+      const sel = d.items.filter(i => i.selected);
+      const pos = sel.findIndex(i => i.id === el.dataset.id);
+      if(pos === -1) continue;
+      const other = sel[pos + dir];
+      if(!other) break;
+      const a = d.items.indexOf(sel[pos]), b = d.items.indexOf(other);
+      d.items[a] = other; d.items[b] = sel[pos];
+      break;
+    }
+    render();
   }
   else if(act === 'add-booking'){ openBookingModal({day: el.dataset.day || (route === 'day' ? activeView : null)}); }
   else if(act === 'edit-booking'){ openBookingModal({bookingId: el.dataset.id}); }
