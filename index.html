@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>South Australia — Family Trip Planner</title>
+<title>Holiday Planner</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -475,21 +475,47 @@ td.num{text-align:right}
   .tabbar button.is-active{background:var(--ink); color:#fff}
   .tabbar button svg{width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
 }
+
+/* ---------- trips library ---------- */
+.field input[type=date]{
+  width:100%; padding:11px 13px; border-radius:12px;
+  border:1.5px solid var(--line); background:var(--cream); outline:none;
+}
+.field input[type=date]:focus{border-color:var(--ink); background:#fff; box-shadow:0 0 0 3px rgba(253,230,138,.5)}
+.trip-list{display:flex; flex-direction:column; gap:10px; margin-top:20px}
+.trip-card{
+  background:var(--card); border:1.5px solid var(--line); border-radius:var(--r);
+  padding:16px 18px; box-shadow:var(--shadow-sm); cursor:pointer;
+  transition:border-color .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+.trip-card:hover{border-color:var(--ink); transform:translateY(-1px); box-shadow:var(--shadow)}
+.trip-card.is-active{border-color:var(--ink)}
+.trip-card__top{display:flex; align-items:flex-start; gap:10px}
+.trip-card__name{flex:1; font-size:17px; font-weight:600; letter-spacing:-.015em; line-height:1.3}
+.trip-card__sub{font-size:13px; color:var(--ink-2); margin-top:3px}
+.trip-card__meta{font-size:12.5px; color:var(--muted); margin-top:6px}
+.trip-card__stats{display:flex; gap:6px; margin-top:11px; flex-wrap:wrap}
+.empty{
+  background:var(--card); border:1.5px dashed var(--line); border-radius:var(--r);
+  padding:26px 22px; margin-top:20px; color:var(--ink-2); font-size:14px; text-align:center;
+}
+.tabbar{grid-template-columns:repeat(4,1fr)}
 </style>
 </head>
 <body>
 
 <header class="topbar">
   <div class="topbar__in">
-    <button class="logo" data-act="tab" data-tab="plan"><span class="logo__dot"></span>south australia</button>
+    <button class="logo" data-act="tab" data-tab="trips"><span class="logo__dot"></span><span id="logoText">holidays</span></button>
     <nav class="segmented" id="segmented">
+      <button data-act="tab" data-tab="trips">Trips</button>
       <button data-act="tab" data-tab="plan">Day plan</button>
       <button data-act="tab" data-tab="bookings">Bookings</button>
       <button data-act="tab" data-tab="trip">Trip</button>
     </nav>
     <div class="topbar__right">
       <span class="pill-ghost" id="countdown"></span>
-      <button class="btn btn--primary" data-act="add-booking">+ Add booking</button>
+      <span id="cta"></span>
       <span class="avatar">A</span>
     </div>
   </div>
@@ -498,10 +524,13 @@ td.num{text-align:right}
 <main class="shell">
   <div class="daystrip" id="dayNav"></div>
   <div id="view"></div>
-  <aside class="rail" id="rail"></aside>
 </main>
 
 <nav class="tabbar" id="tabbar">
+  <button data-act="tab" data-tab="trips">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 010 18a15 15 0 010-18z"/></svg>
+    <span>Trips</span>
+  </button>
   <button data-act="tab" data-tab="plan">
     <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18"/></svg>
     <span>Day plan</span>
@@ -522,22 +551,10 @@ td.num{text-align:right}
 
 <script>
 /* =========================================================
-   DATA
+   HOLIDAY PLANNER — multi-trip
    ========================================================= */
-const TRIP_START = '2027-01-02';
-const TRIP_END   = '2027-01-08';
-const STORE_KEY  = 'sa_family_trip_v1';
-
-const TAGS = ['tour','food','drive','outdoors','park','stay','ferry','rest'];
-const BOOKING_TYPES = ['tour','ferry','stay','ticket','table','other'];
-const LEAD_OPTIONS = [
-  {v:15,   t:'15 min before'},
-  {v:30,   t:'30 min before'},
-  {v:60,   t:'1 hour before'},
-  {v:120,  t:'2 hours before'},
-  {v:1440, t:'1 day before'},
-  {v:2880, t:'2 days before'}
-];
+const STORE_KEY = 'holiday_app_v1';
+const OLD_KEY   = 'sa_family_trip_v1';
 
 const DEFAULTS = {
   days: [
@@ -655,123 +672,18 @@ const DEFAULTS = {
     {id:'b10', day:'d6', time:'09:15', title:'Quad bike tour — Vivonne Bay', type:'tour', lead:1440, status:'todo', note:'KI Outdoor Action. About 110 minutes.'},
     {id:'b11', day:'d7', time:'14:30', title:'SeaLink ferry — car, return', type:'ferry', lead:90, status:'todo', note:'Check in 14:00 at Penneshaw.'}
   ]
-};
+}
 
-/* =========================================================
-   STAYS (fixed addresses)
-   ========================================================= */
-const STAYS = [
-  {name:'Littlehampton',  addr:'69 Easlea Rd, Littlehampton SA 5250',        nights:'2 nights', meta:'Sat 2 – Mon 4 Jan'},
-  {name:'Blewitt Springs', addr:'Blewitt Springs, South Australia',           nights:'2 nights', meta:'Mon 4 – Wed 6 Jan'},
-  {name:'American River',  addr:'29 Archibald St, American River SA 5221',    nights:'2 nights', meta:'Wed 6 – Fri 8 Jan'}
+const SA_STAYS = [
+  {id:'s1', name:'Littlehampton',  addr:'69 Easlea Rd, Littlehampton SA 5250',      from:'2027-01-02', to:'2027-01-04'},
+  {id:'s2', name:'Blewitt Springs', addr:'Blewitt Springs, South Australia',        from:'2027-01-04', to:'2027-01-06'},
+  {id:'s3', name:'American River',  addr:'29 Archibald St, American River SA 5221', from:'2027-01-06', to:'2027-01-08'}
 ];
-const mapsFor = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
 
-/* =========================================================
-   STATE
-   ========================================================= */
-let state = load();
-let activeView = 'd1';
-let showBookings = false;
-let lastDay = 'd1';
+const DOW = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
-/* One-time corrections: real stay addresses, SeaLink's Dec 2026 timetable,
-   and the Cockle Train's summer running days. Runs on saved plans and on a
-   fresh plan, so "Reset" produces the corrected version too. */
-function migrate(s){
-  if(!s) return s;
-  const v0 = s._v || 1;
-  const patchBooking = (id, p) => { const b = s.bookings.find(x => x.id === id); if(b) Object.assign(b, p); };
-  const setItem = (dayId, match, p) => {
-    const d = s.days.find(x => x.id === dayId);
-    if(!d) return;
-    const it = d.items.find(i => i.title.includes(match));
-    if(it) Object.assign(it, p);
-  };
-
-  /* v2 — stay addresses, Dec 2026 ferry times, Cockle Train */
-  if(v0 < 2){
-  patchBooking('b2', {note:'69 Easlea Rd, Littlehampton SA 5250'});
-  patchBooking('b4', {note:'Blewitt Springs — 2 nights, 4–6 Jan'});
-  patchBooking('b9', {note:'29 Archibald St, American River SA 5221'});
-
-  patchBooking('b7',  {time:'08:50', note:'Check in by 8:20. SeaLink timetable from 10 Dec 2026.'});
-  patchBooking('b11', {time:'14:40', note:'Check in by 14:10 at Penneshaw.'});
-
-  patchBooking('b6', {title:'Cockle Train from Port Elliot', note:'Runs every day 27 Dec – 27 Jan. Port Elliot departs 10:20, 12:35 and 15:05. Buy tickets at the station.'});
-
-  setItem('d5', 'Check in at the ferry terminal', {t:'08:20', note:'20 minutes before departure, with the car.'});
-  setItem('d5', 'Ferry to Penneshaw', {t:'08:50'});
-  setItem('d7', 'Ferry check-in', {t:'14:10', note:'30 minutes before the 2:40 departure.'});
-  setItem('d7', 'Ferry to Cape Jervis', {t:'14:40'});
-  setItem('d4', 'Cockle Train', {
-    t:'15:05',
-    title:'Cockle Train from Port Elliot',
-    note:'Departs 3:05 pm, about 10 minutes to Victor Harbor. Last train back is 3:45 pm. Tickets at the station — no pre-booking.'
-  });
-
-  const d5 = s.days.find(x => x.id === 'd5');
-  if(d5 && d5.note && d5.note.includes('9:00')){
-    d5.note = 'SeaLink timetable from 10 Dec 2026: 8:50 am out of Cape Jervis. Seal Bay can cancel tours on Total Fire Ban days.';
-  }
-  s._v = 2;
-  }
-
-  /* v3 — the three animal/surf experiences, with real session times */
-  if((s._v || 1) < 3){
-    const d2 = s.days.find(x => x.id === 'd2');
-    if(d2){
-      d2.items = [
-        {t:'08:45', title:'Drive to Monarto', note:'About 40 minutes from Littlehampton.', tag:'drive'},
-        {t:'09:30', title:'Park opens — check in at the Information Hut', note:'Both experiences check in at the Visitor Centre hut on arrival.', tag:'park'},
-        {t:'10:30', title:'Lions 360 with the lion feed', note:'55 minutes. The feed add-on is 10+, so your son can do it. Sundays run at 10:30 and 12:40.', tag:'tour'},
-        {t:'12:00', title:'Lunch, keeper talks and the Zu-loop bus', note:'The free bus runs out to the viewing platforms — easiest way around with kids.', tag:'food'},
-        {t:'14:00', title:'Giraffe Safari — hand-feed the giraffes', note:'50 minutes, carrots provided, all ages. Sundays run at 10:45 and 2:00.', tag:'tour'},
-        {t:'15:15', title:'Leave for Hahndorf', note:'Dinner on Main Street.', tag:'drive'}
-      ];
-      d2.note = 'Two booked sessions today. The park closes above 40°C and experiences are cancelled with it — check the forecast the night before.';
-    }
-
-    patchBooking('b3', {
-      time:'14:00',
-      title:'Giraffe Safari — hand-feed',
-      note:'2:00 pm session, 50 min. All ages. About $80 adult / $65 child, park entry extra.',
-      phone:'(08) 8267 3255'
-    });
-
-    if(!s.bookings.some(b => b.id === 'b12')){
-      s.bookings.push({
-        id:'b12', day:'d2', time:'10:30', title:'Lions 360 + lion feed', type:'tour',
-        lead:1440, status:'todo', phone:'(08) 8267 3255',
-        note:'Feed is 10+, so your son can do it. 55 min. About $80 adult / $65 child, entry extra. Book the feed package.'
-      });
-    }
-
-    patchBooking('b5', {
-      note:'$60 each, 2 hrs, max 8 to a instructor, waist-deep water. Bookings essential and prepaid. Under-18s need a guardian signature on the consent form. A group lesson needs 3+ booked.'
-    });
-    s._v = 3;
-  }
-
-  return s;
-}
-
-function load(){
-  try{
-    const raw = localStorage.getItem(STORE_KEY);
-    if(!raw) return migrate(structuredClone(DEFAULTS));
-    const parsed = JSON.parse(raw);
-    if(!parsed || !Array.isArray(parsed.days) || !Array.isArray(parsed.bookings)) return migrate(structuredClone(DEFAULTS));
-    return migrate(parsed);
-  }catch(e){ return migrate(structuredClone(DEFAULTS)); }
-}
-function save(){
-  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
-}
-
-/* =========================================================
-   HELPERS
-   ========================================================= */
+/* ---------- helpers ---------- */
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid = () => 'x' + Math.random().toString(36).slice(2,9);
 const toMin = t => { if(!t) return 9999; const [h,m] = t.split(':').map(Number); return h*60 + (m||0); };
@@ -789,21 +701,33 @@ function fmtTimeParts(t){
   const hh = h % 12 === 0 ? 12 : h % 12;
   return {main: hh + ':' + String(m||0).padStart(2,'0'), ap};
 }
-const dayById = id => state.days.find(d => d.id === id);
+function parseISO(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function fmtRange(a, b){
+  if(!a || !b) return 'No dates yet';
+  const A = parseISO(a), B = parseISO(b);
+  const sameMonth = A.getMonth() === B.getMonth() && A.getFullYear() === B.getFullYear();
+  const left  = DOW[A.getDay()] + ' ' + A.getDate() + (sameMonth ? '' : ' ' + MON[A.getMonth()]);
+  const right = DOW[B.getDay()] + ' ' + B.getDate() + ' ' + MON[B.getMonth()] + ' ' + B.getFullYear();
+  return left + ' – ' + right;
+}
+function shortRange(a, b){
+  if(!a || !b) return '';
+  const A = parseISO(a), B = parseISO(b);
+  return DOW[A.getDay()] + ' ' + A.getDate() + ' ' + MON[A.getMonth()] + ' – ' + DOW[B.getDay()] + ' ' + B.getDate() + ' ' + MON[B.getMonth()];
+}
+function nightsBetween(a, b){
+  if(!a || !b) return 0;
+  return Math.max(0, Math.round((parseISO(b) - parseISO(a)) / 86400000));
+}
 function dayLabel(d){ return d.dow + ' ' + d.daynum; }
-function dateObj(d){ return new Date(d.date + 'T00:00:00'); }
-function leadText(min){
-  if(min >= 1440) return (min/1440) + (min/1440 === 1 ? ' day before' : ' days before');
-  if(min >= 60)   return (min/60) + (min/60 === 1 ? ' hour before' : ' hours before');
-  return min + ' min before';
-}
-function daysUntil(iso){
+function daysUntil(dateISO){
+  if(!dateISO) return 0;
   const now = new Date(); now.setHours(0,0,0,0);
-  const target = new Date(iso + 'T00:00:00');
-  return Math.round((target - now) / 86400000);
+  return Math.round((parseISO(dateISO) - now) / 86400000);
 }
-function relDay(iso){
-  const n = daysUntil(iso);
+function relDay(dateISO){
+  const n = daysUntil(dateISO);
   if(n === 0) return 'today';
   if(n === 1) return 'tomorrow';
   if(n > 1)  return 'in ' + n + ' days';
@@ -812,45 +736,269 @@ function relDay(iso){
 }
 function todayISO(){
   const d = new Date();
-  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+  return iso(d);
 }
-function tripDayForToday(){
-  const iso = todayISO();
-  return state.days.find(d => d.date === iso);
+function leadText(min){
+  if(min >= 1440) return (min/1440) + (min/1440 === 1 ? ' day before' : ' days before');
+  if(min >= 60)   return (min/60) + (min/60 === 1 ? ' hour before' : ' hours before');
+  return min + ' min before';
+}
+const mapsFor = a => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(a);
+
+const TAGS = ['tour','food','drive','outdoors','park','stay','ferry','rest','flight','train','shop'];
+const BOOKING_TYPES = ['tour','ferry','flight','stay','ticket','table','other'];
+const LEAD_OPTIONS = [
+  {v:15, t:'15 min before'}, {v:30, t:'30 min before'}, {v:60, t:'1 hour before'},
+  {v:120, t:'2 hours before'}, {v:1440, t:'1 day before'}, {v:2880, t:'2 days before'}
+];
+
+/* =========================================================
+   MIGRATIONS (operate on a single trip)
+   ========================================================= */
+function migrate(s){
+  if(!s) return s;
+  const v0 = s._v || 1;
+  const patchBooking = (id, p) => { const b = (s.bookings||[]).find(x => x.id === id); if(b) Object.assign(b, p); };
+  const setItem = (dayId, match, p) => {
+    const d = (s.days||[]).find(x => x.id === dayId);
+    if(!d) return;
+    const it = d.items.find(i => i.title.includes(match));
+    if(it) Object.assign(it, p);
+  };
+
+  if(v0 < 2){
+    patchBooking('b2', {note:'69 Easlea Rd, Littlehampton SA 5250'});
+    patchBooking('b4', {note:'Blewitt Springs — 2 nights, 4–6 Jan'});
+    patchBooking('b9', {note:'29 Archibald St, American River SA 5221'});
+    patchBooking('b7',  {time:'08:50', note:'Check in by 8:20. SeaLink timetable from 10 Dec 2026.'});
+    patchBooking('b11', {time:'14:40', note:'Check in by 14:10 at Penneshaw.'});
+    patchBooking('b6', {title:'Cockle Train from Port Elliot', note:'Runs every day 27 Dec – 27 Jan. Port Elliot departs 10:20, 12:35 and 15:05. Buy tickets at the station.'});
+    setItem('d5', 'Check in at the ferry terminal', {t:'08:20', note:'20 minutes before departure, with the car.'});
+    setItem('d5', 'Ferry to Penneshaw', {t:'08:50'});
+    setItem('d7', 'Ferry check-in', {t:'14:10', note:'30 minutes before the 2:40 departure.'});
+    setItem('d7', 'Ferry to Cape Jervis', {t:'14:40'});
+    setItem('d4', 'Cockle Train', {t:'15:05', title:'Cockle Train from Port Elliot', note:'Departs 3:05 pm, about 10 minutes to Victor Harbor. Last train back is 3:45 pm. Tickets at the station — no pre-booking.'});
+    const d5 = (s.days||[]).find(x => x.id === 'd5');
+    if(d5 && d5.note && d5.note.includes('9:00')){
+      d5.note = 'SeaLink timetable from 10 Dec 2026: 8:50 am out of Cape Jervis. Seal Bay can cancel tours on Total Fire Ban days.';
+    }
+    s._v = 2;
+  }
+
+  if((s._v || 1) < 3){
+    const d2 = (s.days||[]).find(x => x.id === 'd2');
+    if(d2){
+      d2.items = [
+        {t:'08:45', title:'Drive to Monarto', note:'About 40 minutes from Littlehampton.', tag:'drive'},
+        {t:'09:30', title:'Park opens — check in at the Information Hut', note:'Both experiences check in at the Visitor Centre hut on arrival.', tag:'park'},
+        {t:'10:30', title:'Lions 360 with the lion feed', note:'55 minutes. The feed add-on is 10+, so your son can do it. Sundays run at 10:30 and 12:40.', tag:'tour'},
+        {t:'12:00', title:'Lunch, keeper talks and the Zu-loop bus', note:'The free bus runs out to the viewing platforms — easiest way around with kids.', tag:'food'},
+        {t:'14:00', title:'Giraffe Safari — hand-feed the giraffes', note:'50 minutes, carrots provided, all ages. Sundays run at 10:45 and 2:00.', tag:'tour'},
+        {t:'15:15', title:'Leave for Hahndorf', note:'Dinner on Main Street.', tag:'drive'}
+      ];
+      d2.note = 'Two booked sessions today. The park closes above 40°C and experiences are cancelled with it — check the forecast the night before.';
+    }
+    patchBooking('b3', {time:'14:00', title:'Giraffe Safari — hand-feed', note:'2:00 pm session, 50 min. All ages. About $80 adult / $65 child, park entry extra.', phone:'(08) 8267 3255'});
+    if(!s.bookings.some(b => b.id === 'b12')){
+      s.bookings.push({id:'b12', day:'d2', time:'10:30', title:'Lions 360 + lion feed', type:'tour', lead:1440, status:'todo', phone:'(08) 8267 3255', note:'Feed is 10+, so your son can do it. 55 min. About $80 adult / $65 child, entry extra. Book the feed package.'});
+    }
+    patchBooking('b5', {note:'$60 each, 2 hrs, max 8 to a instructor, waist-deep water. Bookings essential and prepaid. Under-18s need a guardian signature on the consent form. A group lesson needs 3+ booked.'});
+    s._v = 3;
+  }
+
+  if(!Array.isArray(s.days)) s.days = [];
+  if(!Array.isArray(s.bookings)) s.bookings = [];
+  if(!Array.isArray(s.stays)) s.stays = [];
+  if(!s.id) s.id = uid();
+  if(!s.name) s.name = 'My trip';
+  if(!s.start && s.days[0]) s.start = s.days[0].date;
+  if(!s.end && s.days.length) s.end = s.days[s.days.length-1].date;
+  s.days.forEach((d, i) => {
+    if(!d.id) d.id = 'd' + (i+1);
+    if(!Array.isArray(d.items)) d.items = [];
+  });
+  return s;
 }
 
 /* =========================================================
-   RENDER — SIDEBAR
+   STATE
    ========================================================= */
-function renderSidebar(){
-  const nav = document.getElementById('dayNav');
-  nav.innerHTML = state.days.map((d, i) => {
-    const isToday = d.date === todayISO();
-    const active = !showBookings && activeView === d.id;
-    return `<button class="nav__item ${active ? 'is-active' : ''} ${isToday ? 'is-today' : ''}" data-act="goto" data-view="${d.id}">
-      <span class="nav__m"><b>Day ${i+1}</b><i>${esc(d.dow)} ${esc(d.daynum)}</i></span>
-    </button>`;
-  }).join('');
+function seedRaw(){
+  return {
+    id:'sa', name:'South Australia',
+    subtitle:'Adelaide Hills, Fleurieu and Kangaroo Island',
+    start:'2027-01-02', end:'2027-01-08',
+    days: structuredClone(DEFAULTS.days),
+    bookings: structuredClone(DEFAULTS.bookings),
+    stays: structuredClone(SA_STAYS)
+  };
+}
+function makeSeedTrip(){ return migrate(seedRaw()); }
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORE_KEY);
+    if(raw){
+      const s = JSON.parse(raw);
+      if(s && Array.isArray(s.trips)){
+        s.trips = s.trips.map(migrate);
+        if(!s.trips.some(t => t.id === s.active)) s.active = s.trips[0] ? s.trips[0].id : null;
+        return s;
+      }
+    }
+  }catch(e){}
+  let seed = seedRaw();
+  try{
+    const oldRaw = localStorage.getItem(OLD_KEY);
+    if(oldRaw){
+      const old = JSON.parse(oldRaw);
+      if(old && Array.isArray(old.days) && Array.isArray(old.bookings)){
+        seed = {...seed, days: old.days, bookings: old.bookings};
+      }
+    }
+  }catch(e){}
+  seed = migrate(seed);
+  return {trips:[seed], active: seed.id};
+}
+
+let state = load();
+let route = state.trips.length ? 'day' : 'trips';
+let activeView = state.trips.length ? state.trips[0].days[0].id : null;
+
+function save(){
+  try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){}
+}
+function cur(){
+  return state.trips.find(t => t.id === state.active) || state.trips[0] || null;
+}
+function dayById(id){
+  const t = cur();
+  return t ? t.days.find(d => d.id === id) : null;
+}
+
+/* =========================================================
+   TRIP CREATION
+   ========================================================= */
+function buildDays(start, end, place){
+  const out = [];
+  const d = parseISO(start), last = parseISO(end);
+  let i = 0;
+  while(d <= last && i < 60){
+    out.push({
+      id:'d' + (i+1), date: iso(d), dow: DOW[d.getDay()], daynum: d.getDate() + ' ' + MON[d.getMonth()],
+      title:'Day ' + (i+1), region: place || '', stay:'', note:'', items:[]
+    });
+    d.setDate(d.getDate() + 1);
+    i++;
+  }
+  return out;
+}
+
+/* =========================================================
+   RENDER — CHROME
+   ========================================================= */
+function renderChrome(){
+  const t = cur();
+  const onTrips = route === 'trips' || !t;
+  document.getElementById('logoText').textContent = onTrips ? 'holidays' : t.name.toLowerCase();
+
+  const strip = document.getElementById('dayNav');
+  if(t && route === 'day'){
+    strip.style.display = 'flex';
+    strip.innerHTML = t.days.map((d, i) => {
+      const isToday = d.date === todayISO();
+      return `<button class="nav__item ${activeView === d.id ? 'is-active' : ''} ${isToday ? 'is-today' : ''}" data-act="goto" data-view="${d.id}">
+        <span class="nav__m"><b>Day ${i+1}</b><i>${esc(d.dow)} ${esc(d.daynum)}</i></span>
+      </button>`;
+    }).join('');
+  } else {
+    strip.style.display = 'none';
+    strip.innerHTML = '';
+  }
 
   const cd = document.getElementById('countdown');
-  if(!cd) return;
-  const n = daysUntil(TRIP_START);
-  if(n > 0) cd.textContent = n === 1 ? '1 day to go' : n + ' days to go';
-  else if(n === 0) cd.textContent = 'Today — the trip starts';
-  else if(daysUntil(TRIP_END) >= 0) cd.textContent = 'Day ' + (Math.abs(n) + 1) + ' of 7';
-  else cd.textContent = 'Trip finished';
+  if(!t || route === 'trips'){ cd.style.display = 'none'; }
+  else {
+    cd.style.display = '';
+    const n = daysUntil(t.start);
+    if(n > 0) cd.textContent = n === 1 ? '1 day to go' : n + ' days to go';
+    else if(n === 0) cd.textContent = 'Starts today';
+    else if(daysUntil(t.end) >= 0) cd.textContent = 'Day ' + (Math.abs(n) + 1) + ' of ' + t.days.length;
+    else cd.textContent = 'Trip finished';
+  }
+
+  document.getElementById('cta').innerHTML = onTrips
+    ? `<button class="btn btn--primary" data-act="new-trip">+ New trip</button>`
+    : `<button class="btn btn--primary" data-act="add-booking">+ Add booking</button>`;
+}
+
+function renderTabs(){
+  const map = {trips:'trips', day:'plan', bookings:'bookings', overview:'trip'};
+  const want = map[route] || 'plan';
+  ['segmented','tabbar'].forEach(id => {
+    const bar = document.getElementById(id);
+    if(!bar) return;
+    bar.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.tab === want));
+  });
 }
 
 /* =========================================================
-   RENDER — DAY VIEW
+   RENDER — TRIPS LIBRARY
+   ========================================================= */
+function renderTrips(){
+  const trips = state.trips;
+  const cards = trips.map(t => {
+    const stops = t.days.reduce((a, d) => a + d.items.length, 0);
+    const todo = t.bookings.filter(b => b.status !== 'booked').length;
+    return `<div class="trip-card ${t.id === state.active ? 'is-active' : ''}" data-act="open-trip" data-id="${t.id}">
+      <div class="trip-card__top">
+        <span class="trip-card__name">${esc(t.name)}</span>
+        <button class="icon-btn is-danger" data-act="del-trip" data-id="${t.id}" title="Delete trip">
+          <svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg>
+        </button>
+      </div>
+      ${t.subtitle ? `<div class="trip-card__sub">${esc(t.subtitle)}</div>` : ''}
+      <div class="trip-card__meta">${esc(fmtRange(t.start, t.end))}</div>
+      <div class="trip-card__stats">
+        <span class="mini-tag">${t.days.length} day${t.days.length === 1 ? '' : 's'}</span>
+        <span class="mini-tag">${stops} stops</span>
+        <span class="mini-tag">${todo} to book</span>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('view').innerHTML = `
+    <div class="hero anim">
+      <span class="hero__avatar">A</span>
+      <div class="bubble">
+        <div class="eyebrow"><span class="dot"></span> Your holidays</div>
+        <h2 class="day-title">${trips.length ? 'Where to <mark>next</mark>?' : 'Plan your first <mark>holiday</mark>'}</h2>
+        <div class="day-sub">
+          <span class="chip chip--region">${trips.length} trip${trips.length === 1 ? '' : 's'} saved</span>
+        </div>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:flex-end; margin-top:16px">
+      <button class="btn btn--primary" style="min-height:48px; padding:0 26px" data-act="new-trip">+ New trip</button>
+    </div>
+    ${trips.length ? `<div class="trip-list anim anim-2">${cards}</div>` : `
+      <div class="empty anim anim-2">
+        <p>No trips yet. Tap <b>New trip</b>, give it a name and dates, and the planner builds the days for you.</p>
+      </div>`}
+  `;
+}
+
+/* =========================================================
+   RENDER — DAY
    ========================================================= */
 function renderDay(){
-  const d = dayById(activeView) || state.days[0];
-  const idx = state.days.indexOf(d);
-  const items = [...d.items].sort((a,b) => toMin(a.t) - toMin(b.t));
-  const stayChip = d.stay && d.stay !== 'Home'
-    ? `<span class="chip chip--stay">Stay · ${esc(d.stay)}</span>`
-    : (d.stay === 'Home' ? `<span class="chip chip--stay">Heading home</span>` : '');
+  const t = cur();
+  if(!t) return renderTrips();
+  const d = dayById(activeView) || t.days[0];
+  if(!d) return renderTrips();
+  const idx = t.days.indexOf(d);
+  const items = [...d.items].sort((a, b) => toMin(a.t) - toMin(b.t));
+  const stayChip = d.stay ? `<span class="chip chip--stay">Stay · ${esc(d.stay)}</span>` : '';
 
   let rows = '';
   items.forEach((it, i) => {
@@ -858,7 +1006,6 @@ function renderDay(){
     const origIdx = d.items.indexOf(it);
     rows += `<div class="tl-row ${it.done ? 'is-done' : ''}" style="animation:fadeUp .3s cubic-bezier(.2,.7,.3,1) both;animation-delay:${Math.min(i*30,240)}ms">
       <div class="tl-time">${p.main}<i>${p.ap}</i></div>
-      <div class="tl-rail"><span class="tl-dot"></span></div>
       <div class="tl-card" data-act="edit-item" data-day="${d.id}" data-idx="${origIdx}">
         <div class="tl-card__head">
           <span class="tl-card__title">${esc(it.title)}</span>
@@ -884,14 +1031,6 @@ function renderDay(){
   if(d.maps)  maps.push(`<a href="${esc(d.maps.url)}" target="_blank" rel="noopener">${esc(d.maps.label)} ↗</a>`);
   if(d.maps2) maps.push(`<a href="${esc(d.maps2.url)}" target="_blank" rel="noopener">${esc(d.maps2.label)} ↗</a>`);
 
-  const booked = state.bookings.filter(b => b.day === d.id);
-  const bookedLine = booked.length
-    ? `<div class="maps-line bookedline" style="border-top:0;padding-top:0;margin-top:16px">
-         <span style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase">Booked here</span>
-         ${booked.map(b => `<span class="chip" style="text-transform:none;letter-spacing:0;font-family:var(--sans);font-size:11.5px">${esc(b.title)}${b.status === 'booked' ? ' ✓' : ''}</span>`).join('')}
-       </div>`
-    : '';
-
   const tw = d.title.split(' ');
   const tail = tw.length > 1 ? tw.pop() : null;
   const titleHtml = tail
@@ -902,10 +1041,10 @@ function renderDay(){
     <div class="hero anim">
       <span class="hero__avatar">A</span>
       <div class="bubble">
-        <div class="eyebrow"><span class="dot"></span> Day ${idx+1} of 7 · ${esc(d.dow)} ${esc(d.daynum)} 2027</div>
+        <div class="eyebrow"><span class="dot"></span> Day ${idx+1} of ${t.days.length} · ${esc(d.dow)} ${esc(d.daynum)}</div>
         <h2 class="day-title">${titleHtml}</h2>
         <div class="day-sub">
-          <span class="chip chip--region">${esc(d.region)}</span>
+          ${d.region ? `<span class="chip chip--region">${esc(d.region)}</span>` : ''}
           ${stayChip}
           <span class="chip chip--stops">${items.length} stop${items.length === 1 ? '' : 's'}</span>
           <span class="chip chip--rel">${relDay(d.date)}</span>
@@ -913,55 +1052,55 @@ function renderDay(){
       </div>
     </div>
     <div class="day-actions">
-      <button class="btn btn--sm" data-act="add-item" data-day="${d.id}">+ Add to this day</button>
-      <button class="btn btn--sm" data-act="add-booking" data-day="${d.id}">+ Booking</button>
+      <button class="btn btn--sm" data-act="edit-day" data-id="${d.id}">Edit day</button>
+      <button class="btn btn--sm" data-act="add-item" data-day="${d.id}">+ Add a stop</button>
     </div>
     ${d.note ? `<div class="callout anim anim-2"><span class="callout__mark">Note</span><span>${esc(d.note)}</span></div>` : ''}
     <div class="tl anim anim-2">
-      ${rows || `<p style="color:var(--dim);font-size:14px">Nothing planned yet — add the first stop below.</p>`}
+      ${rows || `<p style="color:var(--muted);font-size:14px;margin-left:66px">Nothing planned yet — add the first stop below.</p>`}
     </div>
     <div class="add-row">
       <button class="btn btn--sm btn--ghost" data-act="add-item" data-day="${d.id}">+ Add a stop</button>
     </div>
-    ${bookedLine}
-    ${maps.length ? `<div class="maps-line"><span style="font-family:var(--mono);font-size:10px;letter-spacing:.12em;text-transform:uppercase">Maps</span>${maps.join('')}</div>` : ''}
+    ${maps.length ? `<div class="maps-line"><span>Maps</span>${maps.join('')}</div>` : ''}
     <div class="daynav">
-      ${idx > 0 ? `<button class="btn" data-act="goto" data-view="${state.days[idx-1].id}">← Day ${idx}</button>` : '<span class="spacer"></span>'}
-      ${idx < state.days.length-1 ? `<button class="btn" data-act="goto" data-view="${state.days[idx+1].id}">Day ${idx+2} →</button>` : '<span class="spacer"></span>'}
+      ${idx > 0 ? `<button class="btn" data-act="goto" data-view="${t.days[idx-1].id}">← Day ${idx}</button>` : '<span class="spacer"></span>'}
+      ${idx < t.days.length-1 ? `<button class="btn btn--primary" data-act="goto" data-view="${t.days[idx+1].id}">Day ${idx+2} →</button>` : '<span class="spacer"></span>'}
     </div>
   `;
-  lastDay = d.id;
 }
 
 /* =========================================================
-   RENDER — OVERVIEW
+   RENDER — TRIP OVERVIEW
    ========================================================= */
 function renderOverview(){
-  const totalStops = state.days.reduce((a,d) => a + d.items.length, 0);
-  const bookedCount = state.bookings.filter(b => b.status === 'booked').length;
-  const todoCount = state.bookings.length - bookedCount;
+  const t = cur();
+  if(!t) return renderTrips();
+  const totalStops = t.days.reduce((a, d) => a + d.items.length, 0);
+  const bookedCount = t.bookings.filter(b => b.status === 'booked').length;
+  const todoCount = t.bookings.length - bookedCount;
 
-  const cards = state.days.map((d, i) => {
-    const preview = [...d.items].sort((a,b) => toMin(a.t) - toMin(b.t)).slice(0,3)
+  const cards = t.days.map((d, i) => {
+    const preview = [...d.items].sort((a, b) => toMin(a.t) - toMin(b.t)).slice(0, 3)
       .map(it => `<span class="mini-tag">${esc(fmtTime(it.t))}</span>`).join('');
     return `<button class="day-card" data-act="goto" data-view="${d.id}">
       <span class="day-card__d">Day ${i+1} · ${esc(dayLabel(d))}</span>
       <span class="day-card__t">${esc(d.title)}</span>
-      <span class="day-card__meta">${esc(d.region)}${d.stay && d.stay !== 'Home' ? ' · ' + esc(d.stay) : ''}</span>
+      <span class="day-card__meta">${esc(d.region || '')}${d.stay ? ' · ' + esc(d.stay) : ''}</span>
       <span class="day-card__items">${preview}</span>
     </button>`;
   }).join('');
 
-  const rows = [...state.bookings].sort((a,b) => {
-    const da = dayById(a.day), db = dayById(b.day);
+  const rows = [...t.bookings].sort((a, b) => {
+    const da = t.days.find(x => x.id === a.day), db = t.days.find(x => x.id === b.day);
     if(!da || !db) return 0;
-    return (toMin(a.time) - toMin(b.time)) + (dateObj(da) - dateObj(db)) / 60000;
+    return (toMin(a.time) - toMin(b.time)) + (parseISO(da.date) - parseISO(db.date)) / 60000;
   }).map(b => {
-    const d = dayById(b.day);
+    const d = t.days.find(x => x.id === b.day);
     return `<tr>
-      <td class="when">${d ? esc(dayLabel(d)) : '—'}<br><span style="color:var(--dim)">${esc(fmtTime(b.time))}</span></td>
-      <td>${esc(b.title)}${b.note ? `<br><span style="color:var(--dim);font-size:11.5px">${esc(b.note)}</span>` : ''}</td>
-      <td><span class="tag t-${b.type === 'stay' ? 'stay' : b.type === 'ferry' ? 'ferry' : b.type === 'tour' ? 'tour' : 'rest'}">${esc(b.type)}</span></td>
+      <td class="when">${d ? esc(dayLabel(d)) : '—'}<br><span style="color:var(--muted)">${esc(fmtTime(b.time))}</span></td>
+      <td>${esc(b.title)}${b.note ? `<br><span style="color:var(--muted);font-size:11.5px">${esc(b.note)}</span>` : ''}</td>
+      <td><span class="tag">${esc(b.type)}</span></td>
       <td class="when">${esc(leadText(b.lead))}</td>
       <td><button class="status ${b.status === 'booked' ? 'is-booked' : ''}" data-act="toggle-booking" data-id="${b.id}">
         <span class="pdot"></span>${b.status === 'booked' ? 'Booked' : 'To book'}</button></td>
@@ -974,126 +1113,79 @@ function renderOverview(){
     <div class="hero anim">
       <span class="hero__avatar">A</span>
       <div class="bubble">
-        <div class="eyebrow"><span class="dot"></span> Sat 2 – Fri 8 January 2027</div>
-        <h2 class="day-title">Adelaide Hills, Fleurieu<br>and <mark>Kangaroo Island</mark></h2>
+        <div class="eyebrow"><span class="dot"></span> ${esc(fmtRange(t.start, t.end))}</div>
+        <h2 class="day-title">${esc(t.name)}</h2>
         <div class="day-sub">
-          <span class="chip chip--region">7 days · 3 bases</span>
-          <span class="chip">${relDay(TRIP_START)}</span>
+          ${t.subtitle ? `<span class="chip chip--region">${esc(t.subtitle)}</span>` : ''}
+          <span class="chip">${t.days.length} days · ${t.stays.length} stay${t.stays.length === 1 ? '' : 's'}</span>
+          <span class="chip">${relDay(t.start)}</span>
         </div>
       </div>
+    </div>
+    <div class="day-actions">
+      <button class="btn btn--sm" data-act="edit-trip">Edit trip</button>
+      <button class="btn btn--sm" data-act="add-item">+ Add a stop</button>
     </div>
 
     <div class="stats anim anim-2">
-      <div class="stat stat--accent"><div class="stat__n">7</div><div class="stat__l">Days</div></div>
+      <div class="stat stat--accent"><div class="stat__n">${t.days.length}</div><div class="stat__l">Days</div></div>
       <div class="stat"><div class="stat__n">${totalStops}</div><div class="stat__l">Stops planned</div></div>
       <div class="stat"><div class="stat__n">${bookedCount}</div><div class="stat__l">Bookings locked in</div></div>
-      <div class="stat"><div class="stat__n" style="${todoCount ? 'color:#8A6A16' : ''}">${todoCount}</div><div class="stat__l">Still to book</div></div>
+      <div class="stat"><div class="stat__n">${todoCount}</div><div class="stat__l">Still to book</div></div>
     </div>
 
-    <div class="callout anim anim-2" style="margin-top:18px">
-      <span class="callout__mark">Watch</span>
-      <span><b>January is peak season.</b> Book the surf lesson, both ferry crossings with the car, the quad tour and the Seal Bay tour first. Monarto closes above 40°C and Seal Bay can cancel on Total Fire Ban days — check the forecast the night before each.</span>
-    </div>
+    <div class="section-label">Day by day</div>
+    <div class="day-grid anim anim-3">${cards || '<p style="color:var(--muted)">No days yet.</p>'}</div>
 
-    <div class="section-label">The week at a glance</div>
-    <div class="day-grid anim anim-3">${cards}</div>
-
-    <div class="section-label">Every booking &amp; reminder</div>
+    <div class="section-label">Every booking</div>
     <div class="tbl-wrap anim anim-3">
       <table>
         <thead><tr><th>When</th><th>What</th><th>Type</th><th>Remind me</th><th>Status</th><th></th></tr></thead>
-        <tbody>${rows || '<tr><td colspan="6" style="color:var(--dim)">No bookings yet.</td></tr>'}</tbody>
+        <tbody>${rows || '<tr><td colspan="6" style="color:var(--muted)">No bookings yet.</td></tr>'}</tbody>
       </table>
     </div>
 
-    <div class="section-label">Manage this plan</div>
+    <div class="section-label">Manage this trip</div>
     <div class="manage">
-      <button class="btn btn--sm" data-act="add-item">+ Add a stop</button>
-      <button class="btn btn--sm" data-act="add-booking">+ Booking</button>
+      <button class="btn btn--sm" data-act="edit-trip">Edit name</button>
       <button class="btn btn--sm" data-act="export-ics">Export calendar (.ics)</button>
-      <button class="btn btn--sm" data-act="export-json">Back up plan (.json)</button>
-      <button class="btn btn--sm" data-act="reset">Reset to original plan</button>
+      <button class="btn btn--sm" data-act="export-json">Back up all trips (.json)</button>
+      <button class="btn btn--sm" data-act="del-trip" data-id="${t.id}" style="color:#B04A2B">Delete this trip</button>
     </div>
   `;
 }
 
 /* =========================================================
-   RENDER — RAIL
-   ========================================================= */
-function renderRail(){
-  const rail = document.getElementById('rail');
-
-  const upcoming = [...state.bookings].map(b => {
-    const d = dayById(b.day);
-    return {...b, _d:d, _ts: d ? new Date(d.date + 'T' + (b.time || '09:00') + ':00') : null};
-  }).filter(b => b._ts).sort((a,b) => a._ts - b._ts);
-
-  const pending = upcoming.filter(b => b.status !== 'booked');
-  const next = pending[0] || upcoming[0];
-
-  const nextBlock = next ? `<div class="next">
-      <div class="next__label">${next.status === 'booked' ? 'Next on the plan' : 'Next to book'}</div>
-      <div class="next__title">${esc(next.title)}</div>
-      <div class="next__when"><b>${esc(next._d.dow)} ${esc(next._d.daynum)}</b> at <b>${esc(fmtTime(next.time))}</b> · remind ${esc(leadText(next.lead))}</div>
-    </div>` : '';
-
-  const remRows = upcoming.map(b => `
-    <div class="rem ${b.status === 'booked' ? 'is-booked' : ''}">
-      <button class="rem__check" data-act="toggle-booking" data-id="${b.id}" title="Mark as booked">
-        <svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></svg>
-      </button>
-      <div class="rem__body">
-        <div class="rem__title">${esc(b.title)}</div>
-        <div class="rem__meta">
-          <span>${esc(b._d.dow)} ${esc(b._d.daynum)}</span><span class="sep">·</span>
-          <span>${esc(fmtTime(b.time))}</span><span class="sep">·</span>
-          <span>${esc(leadText(b.lead))}</span>
-          ${b.phone ? `<span class="sep">·</span><span>${esc(b.phone)}</span>` : ''}
-        </div>
-      </div>
-      <span class="rem__del"><button class="icon-btn is-danger" data-act="del-booking" data-id="${b.id}" title="Remove">
-        <svg viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
-      </button></span>
-    </div>`).join('');
-
-  const stays = stayRows();
-
-  rail.innerHTML = `
-    <section class="panel">
-      <div class="panel__head">
-        <div class="panel__title"><span class="dot"></span> Reminders</div>
-        <span class="count-pill">${pending.length} to book</span>
-      </div>
-      ${nextBlock}
-      ${remRows || '<p style="color:var(--dim);font-size:13px">No bookings yet. Add one to set a reminder.</p>'}
-      <button class="btn btn--block btn--sm" style="margin-top:12px" data-act="add-booking">+ Add booking</button>
-    </section>
-    <section class="panel">
-      <div class="panel__head"><div class="panel__title"><span class="dot" style="background:var(--water)"></span> Where you sleep</div></div>
-      ${stays}
-    </section>
-  `;
-}
-
-/* =========================================================
-   RENDER — BOOKINGS PAGE (mobile tab)
+   RENDER — BOOKINGS
    ========================================================= */
 function stayRows(){
-  return STAYS.map(s => `<div class="stay">
-      <span class="stay__nights">${s.nights}</span>
-      <div style="min-width:0">
-        <div class="stay__name">${s.name}</div>
-        <div class="stay__meta">${s.meta}</div>
-        <a class="stay__addr" href="${mapsFor(s.addr)}" target="_blank" rel="noopener">${s.addr}</a>
+  const t = cur();
+  if(!t || !t.stays.length){
+    return `<p style="color:var(--muted);font-size:13.5px">No stays added yet.</p>`;
+  }
+  return t.stays.map(s => {
+    const n = nightsBetween(s.from, s.to);
+    return `<div class="stay">
+      <span class="stay__nights">${n ? n + ' night' + (n === 1 ? '' : 's') : 'stay'}</span>
+      <div style="min-width:0; flex:1">
+        <div class="stay__name">${esc(s.name)}</div>
+        <div class="stay__meta">${esc(shortRange(s.from, s.to))}</div>
+        ${s.addr ? `<a class="stay__addr" href="${mapsFor(s.addr)}" target="_blank" rel="noopener">${esc(s.addr)}</a>` : ''}
       </div>
-    </div>`).join('');
+      <button class="icon-btn is-danger" data-act="del-stay" data-id="${s.id}" title="Remove stay">
+        <svg viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+      </button>
+    </div>`;
+  }).join('');
 }
 
 function renderBookingsPage(){
-  const items = [...state.bookings].map(b => {
-    const d = dayById(b.day);
-    return {...b, _d:d, _ts: d ? new Date(d.date + 'T' + (b.time || '09:00') + ':00') : new Date(8640000000000000)};
-  }).sort((a,b) => a._ts - b._ts);
+  const t = cur();
+  if(!t) return renderTrips();
+  const items = [...t.bookings].map(b => {
+    const d = t.days.find(x => x.id === b.day);
+    return {...b, _d:d, _ts: d ? parseISO(d.date) : new Date(8640000000000000)};
+  }).sort((a, b) => (a._ts - b._ts) || (toMin(a.time) - toMin(b.time)));
 
   const pending = items.filter(b => b.status !== 'booked').length;
 
@@ -1115,36 +1207,32 @@ function renderBookingsPage(){
       <div class="bubble">
         <div class="eyebrow"><span class="dot"></span> Bookings &amp; reminders</div>
         <h2 class="day-title">${pending ? pending + ' still to <mark>book</mark>' : 'Everything is <mark>booked</mark>'}</h2>
+        <div class="day-sub"><span class="chip chip--region">${esc(t.name)}</span></div>
       </div>
     </div>
     <div style="display:flex; justify-content:flex-end; margin-top:16px">
-      <button class="btn btn--primary" style="min-height:48px; font-size:14px; padding:0 26px" data-act="add-booking">+ Add a booking</button>
+      <button class="btn btn--primary" style="min-height:48px; padding:0 26px" data-act="add-booking">+ Add a booking</button>
     </div>
-    <div class="mbook">${rows || '<p style="color:var(--dim)">No bookings yet — add the first one above.</p>'}</div>
+    <div class="mbook">${rows || '<p style="color:var(--muted)">No bookings yet — add the first one above.</p>'}</div>
+
     <div class="section-label">Where you sleep</div>
-    <div class="panel" style="box-shadow:none">${stayRows()}</div>
+    <div class="panel">
+      ${stayRows()}
+      <button class="btn btn--sm" style="margin-top:12px" data-act="add-stay">+ Add a stay</button>
+    </div>
   `;
 }
 
 /* =========================================================
    MASTER RENDER
    ========================================================= */
-function renderTabbar(){
-  const t = showBookings ? 'bookings' : (activeView === 'overview' ? 'trip' : 'plan');
-  ['tabbar', 'segmented'].forEach(id => {
-    const bar = document.getElementById(id);
-    if(!bar) return;
-    bar.querySelectorAll('button').forEach(b => b.classList.toggle('is-active', b.dataset.tab === t));
-  });
-}
-
 function render(){
-  renderSidebar();
-  if(showBookings) renderBookingsPage();
-  else if(activeView === 'overview') renderOverview();
+  renderChrome();
+  if(route === 'trips' || !cur()) renderTrips();
+  else if(route === 'bookings') renderBookingsPage();
+  else if(route === 'overview') renderOverview();
   else renderDay();
-  renderRail();
-  renderTabbar();
+  renderTabs();
   save();
 }
 
@@ -1155,132 +1243,17 @@ const backdrop = document.getElementById('backdrop');
 const modal = document.getElementById('modal');
 let modalSubmit = null;
 
-function closeModal(){
-  backdrop.classList.remove('is-open');
-  modalSubmit = null;
-}
+function closeModal(){ backdrop.classList.remove('is-open'); modalSubmit = null; }
 backdrop.addEventListener('mousedown', e => { if(e.target === backdrop) closeModal(); });
 document.addEventListener('keydown', e => { if(e.key === 'Escape') closeModal(); });
-
-function openItemModal(dayId, idx){
-  const d = dayById(dayId) || state.days[0];
-  const item = idx != null ? d.items[idx] : null;
-  modalSubmit = (data) => {
-    if(!data.title) return 'Give the stop a name.';
-    const target = dayById(data.day);
-    if(item){
-      item.t = data.t; item.title = data.title; item.note = data.note; item.tag = data.tag;
-      if(data.day !== d.id){
-        d.items.splice(idx, 1);
-        target.items.push(item);
-      }
-    } else {
-      target.items.push({t:data.t, title:data.title, note:data.note, tag:data.tag, done:false});
-    }
-    activeView = data.day;
-    return null;
-  };
-  modal.innerHTML = `
-    <div class="modal__title">${item ? 'Edit stop' : 'Add a stop'}</div>
-    <div class="modal__sub">${item ? 'Change the time, name or note.' : 'Anything you want on the plan — a drive, a meal, a stop.'}</div>
-    <form id="mform">
-      <div class="field-row">
-        <div class="field"><label>Time</label><input type="time" name="t" value="${esc(item ? item.t : '12:00')}" required></div>
-        <div class="field"><label>Day</label>
-          <select name="day">${state.days.map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
-        </div>
-      </div>
-      <div class="field"><label>What</label><input type="text" name="title" value="${esc(item ? item.title : '')}" placeholder="e.g. Coffee at Hahndorf" required></div>
-      <div class="field"><label>Note</label><textarea name="note" placeholder="Anything worth remembering">${esc(item ? item.note : '')}</textarea></div>
-      <div class="field"><label>Tag</label>
-        <select name="tag">${TAGS.map(t => `<option value="${t}" ${item && item.tag === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-      </div>
-      <div class="modal__err" id="merr"></div>
-      <div class="modal__foot">
-        ${item ? `<button type="button" class="btn btn--sm btn--ghost" style="color:var(--terra)" data-act="del-item" data-day="${d.id}" data-idx="${idx}">Delete</button>` : ''}
-        <span class="spacer"></span>
-        <button type="button" class="btn btn--sm btn--ghost" data-act="close-modal">Cancel</button>
-        <button type="submit" class="btn btn--sm btn--primary">${item ? 'Save' : 'Add stop'}</button>
-      </div>
-    </form>`;
-  backdrop.classList.add('is-open');
-  bindForm();
-  setTimeout(() => modal.querySelector('input[name=title]')?.focus(), 60);
-}
-
-function openBookingModal(opts){
-  opts = opts || {};
-  const b = opts.bookingId ? state.bookings.find(x => x.id === opts.bookingId) : null;
-  const d = (b && dayById(b.day)) || dayById(opts.day) || state.days[0];
-  const cur = b || {day:d.id, time:'09:00', title:'', type:'tour', lead:1440, status:'todo', phone:'', note:''};
-  modalSubmit = (data) => {
-    if(!data.title) return 'Give the booking a name.';
-    if(b){
-      Object.assign(b, data);
-    } else {
-      state.bookings.push({id:uid(), ...data});
-    }
-    return null;
-  };
-  modal.innerHTML = `
-    <div class="modal__title">${b ? 'Edit booking' : 'Add a booking'}</div>
-    <div class="modal__sub">Reminders are worked out from the booking time and how much notice you want.</div>
-    <form id="mform">
-      <div class="field"><label>What</label><input type="text" name="title" value="${esc(cur.title)}" placeholder="e.g. SeaLink ferry — car" required></div>
-      <div class="field-row">
-        <div class="field"><label>Day</label>
-          <select name="day">${state.days.map(x => `<option value="${x.id}" ${x.id === cur.day ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
-        </div>
-        <div class="field"><label>Time</label><input type="time" name="time" value="${esc(cur.time)}" required></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Type</label>
-          <select name="type">${BOOKING_TYPES.map(t => `<option value="${t}" ${cur.type === t ? 'selected' : ''}>${t}</option>`).join('')}</select>
-        </div>
-        <div class="field"><label>Remind me</label>
-          <select name="lead">${LEAD_OPTIONS.map(o => `<option value="${o.v}" ${cur.lead === o.v ? 'selected' : ''}>${o.t}</option>`).join('')}</select>
-        </div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Phone (optional)</label><input type="tel" name="phone" value="${esc(cur.phone || '')}" placeholder="04xx xxx xxx"></div>
-        <div class="field"><label>Status</label>
-          <select name="status">
-            <option value="todo" ${cur.status === 'todo' ? 'selected' : ''}>To book</option>
-            <option value="booked" ${cur.status === 'booked' ? 'selected' : ''}>Booked</option>
-          </select>
-        </div>
-      </div>
-      <div class="field"><label>Note</label><textarea name="note" placeholder="Confirmation number, check-in details…">${esc(cur.note || '')}</textarea></div>
-      <div class="modal__err" id="merr"></div>
-      <div class="modal__foot">
-        ${b ? `<button type="button" class="btn btn--sm btn--ghost" style="color:var(--terra)" data-act="del-booking" data-id="${b.id}">Delete</button>` : ''}
-        <span class="spacer"></span>
-        <button type="button" class="btn btn--sm btn--ghost" data-act="close-modal">Cancel</button>
-        <button type="submit" class="btn btn--sm btn--primary">${b ? 'Save' : 'Add booking'}</button>
-      </div>
-    </form>`;
-  backdrop.classList.add('is-open');
-  bindForm();
-  setTimeout(() => modal.querySelector('input[name=title]')?.focus(), 60);
-}
 
 function bindForm(){
   const form = modal.querySelector('#mform');
   form.addEventListener('submit', e => {
     e.preventDefault();
     const fd = new FormData(form);
-    const data = {
-      t: fd.get('t') || fd.get('time'),
-      time: fd.get('time') || fd.get('t'),
-      day: fd.get('day'),
-      title: (fd.get('title') || '').trim(),
-      note: (fd.get('note') || '').trim(),
-      tag: fd.get('tag'),
-      type: fd.get('type'),
-      lead: Number(fd.get('lead')) || 60,
-      phone: (fd.get('phone') || '').trim(),
-      status: fd.get('status') || 'todo'
-    };
+    const data = {};
+    for(const [k, v] of fd.entries()) data[k] = typeof v === 'string' ? v.trim() : v;
     const err = modalSubmit ? modalSubmit(data) : null;
     if(err){
       const el = modal.querySelector('#merr');
@@ -1291,6 +1264,195 @@ function bindForm(){
     render();
   });
 }
+function openModal(html){
+  modal.innerHTML = html;
+  backdrop.classList.add('is-open');
+  bindForm();
+  setTimeout(() => modal.querySelector('input[type=text]')?.focus(), 60);
+}
+const fieldFoot = (label, extra) => `
+      <div class="modal__err" id="merr"></div>
+      <div class="modal__foot">
+        ${extra || ''}
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--sm btn--ghost" data-act="close-modal">Cancel</button>
+        <button type="submit" class="btn btn--sm btn--primary">${label}</button>
+      </div>`;
+
+/* ---------- stop ---------- */
+function openItemModal(dayId, idx){
+  const t = cur();
+  const d = (dayId && t.days.find(x => x.id === dayId)) || t.days[0];
+  const item = idx != null ? d.items[idx] : null;
+  modalSubmit = (data) => {
+    if(!data.title) return 'Give the stop a name.';
+    const target = t.days.find(x => x.id === data.day);
+    if(item){
+      item.t = data.t; item.title = data.title; item.note = data.note || ''; item.tag = data.tag;
+      if(data.day !== d.id){ d.items.splice(idx, 1); target.items.push(item); }
+    } else {
+      target.items.push({t:data.t, title:data.title, note:data.note || '', tag:data.tag, done:false});
+    }
+    activeView = data.day;
+    return null;
+  };
+  openModal(`
+    <div class="modal__title">${item ? 'Edit stop' : 'Add a stop'}</div>
+    <div class="modal__sub">${item ? 'Change the time, name or note.' : 'Anything you want on the plan — a drive, a meal, a stop.'}</div>
+    <form id="mform">
+      <div class="field-row">
+        <div class="field"><label>Time</label><input type="time" name="t" value="${esc(item ? item.t : '12:00')}" required></div>
+        <div class="field"><label>Day</label>
+          <select name="day">${t.days.map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field"><label>What</label><input type="text" name="title" value="${esc(item ? item.title : '')}" placeholder="e.g. Coffee at the market" required></div>
+      <div class="field"><label>Note</label><textarea name="note" placeholder="Anything worth remembering">${esc(item ? item.note : '')}</textarea></div>
+      <div class="field"><label>Tag</label>
+        <select name="tag">${TAGS.map(x => `<option value="${x}" ${item && item.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+      </div>
+      ${fieldFoot(item ? 'Save' : 'Add stop', item ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="del-item" data-day="${d.id}" data-idx="${idx}">Delete</button>` : '')}
+    </form>`);
+}
+
+/* ---------- booking ---------- */
+function openBookingModal(opts){
+  opts = opts || {};
+  const t = cur();
+  const b = opts.bookingId ? t.bookings.find(x => x.id === opts.bookingId) : null;
+  const d = (b && t.days.find(x => x.id === b.day)) || t.days.find(x => x.id === opts.day) || t.days[0];
+  const cur0 = b || {day:d.id, time:'09:00', title:'', type:'tour', lead:1440, status:'todo', phone:'', note:''};
+  modalSubmit = (data) => {
+    if(!data.title) return 'Give the booking a name.';
+    const payload = {...data, lead:Number(data.lead) || 60};
+    if(b) Object.assign(b, payload);
+    else t.bookings.push({id:uid(), ...payload});
+    return null;
+  };
+  openModal(`
+    <div class="modal__title">${b ? 'Edit booking' : 'Add a booking'}</div>
+    <div class="modal__sub">Reminders are worked out from the booking time and how much notice you want.</div>
+    <form id="mform">
+      <div class="field"><label>What</label><input type="text" name="title" value="${esc(cur0.title)}" placeholder="e.g. Ferry crossing" required></div>
+      <div class="field-row">
+        <div class="field"><label>Day</label>
+          <select name="day">${t.days.map(x => `<option value="${x.id}" ${x.id === cur0.day ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Time</label><input type="time" name="time" value="${esc(cur0.time)}" required></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Type</label>
+          <select name="type">${BOOKING_TYPES.map(x => `<option value="${x}" ${cur0.type === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+        </div>
+        <div class="field"><label>Remind me</label>
+          <select name="lead">${LEAD_OPTIONS.map(o => `<option value="${o.v}" ${cur0.lead === o.v ? 'selected' : ''}>${o.t}</option>`).join('')}</select>
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Phone (optional)</label><input type="tel" name="phone" value="${esc(cur0.phone || '')}" placeholder="04xx xxx xxx"></div>
+        <div class="field"><label>Status</label>
+          <select name="status">
+            <option value="todo" ${cur0.status === 'todo' ? 'selected' : ''}>To book</option>
+            <option value="booked" ${cur0.status === 'booked' ? 'selected' : ''}>Booked</option>
+          </select>
+        </div>
+      </div>
+      <div class="field"><label>Note</label><textarea name="note" placeholder="Confirmation number, check-in details…">${esc(cur0.note || '')}</textarea></div>
+      ${fieldFoot(b ? 'Save' : 'Add booking', b ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="del-booking" data-id="${b.id}">Delete</button>` : '')}
+    </form>`);
+}
+
+/* ---------- trip ---------- */
+function openTripModal(){
+  const editing = route !== 'trips' && cur();
+  const t = editing ? cur() : null;
+  modalSubmit = (data) => {
+    if(!data.name) return 'Give the trip a name.';
+    if(t){
+      t.name = data.name;
+      t.subtitle = data.subtitle || '';
+      return null;
+    }
+    if(!data.start || !data.end) return 'Pick a start and end date.';
+    if(parseISO(data.end) < parseISO(data.start)) return 'The end date is before the start date.';
+    const trip = {
+      id:uid(), name:data.name, subtitle:data.subtitle || '',
+      start:data.start, end:data.end,
+      days: buildDays(data.start, data.end, data.subtitle || ''),
+      bookings: [], stays: []
+    };
+    state.trips.push(trip);
+    state.active = trip.id;
+    route = 'day';
+    activeView = trip.days[0] ? trip.days[0].id : null;
+    return null;
+  };
+  const today = todayISO();
+  openModal(`
+    <div class="modal__title">${t ? 'Edit trip' : 'New trip'}</div>
+    <div class="modal__sub">${t ? 'Rename it or change the destination line.' : 'Pick the dates and the planner builds every day for you.'}</div>
+    <form id="mform">
+      <div class="field"><label>Name</label><input type="text" name="name" value="${esc(t ? t.name : '')}" placeholder="e.g. Japan in April" required></div>
+      <div class="field"><label>Where (optional)</label><input type="text" name="subtitle" value="${esc(t ? t.subtitle : '')}" placeholder="e.g. Tokyo, Kyoto and Osaka"></div>
+      ${t ? '' : `
+      <div class="field-row">
+        <div class="field"><label>Start</label><input type="date" name="start" value="${today}" required></div>
+        <div class="field"><label>End</label><input type="date" name="end" value="${today}" required></div>
+      </div>`}
+      ${fieldFoot(t ? 'Save' : 'Create trip')}
+    </form>`);
+}
+
+/* ---------- day ---------- */
+function openDayModal(dayId){
+  const t = cur();
+  const d = t.days.find(x => x.id === dayId);
+  if(!d) return;
+  modalSubmit = (data) => {
+    if(!data.title) return 'Give the day a title.';
+    d.title = data.title;
+    d.region = data.region || '';
+    d.stay = data.stay || '';
+    d.note = data.note || '';
+    return null;
+  };
+  openModal(`
+    <div class="modal__title">Edit day</div>
+    <div class="modal__sub">${esc(dayLabel(d))}</div>
+    <form id="mform">
+      <div class="field"><label>Title</label><input type="text" name="title" value="${esc(d.title)}" placeholder="e.g. Drive to the coast" required></div>
+      <div class="field"><label>Area (optional)</label><input type="text" name="region" value="${esc(d.region || '')}" placeholder="e.g. Fleurieu Peninsula"></div>
+      <div class="field"><label>Staying at (optional)</label><input type="text" name="stay" value="${esc(d.stay || '')}" placeholder="e.g. Port Elliot"></div>
+      <div class="field"><label>Note (optional)</label><textarea name="note" placeholder="Anything to remember about this day">${esc(d.note || '')}</textarea></div>
+      ${fieldFoot('Save')}
+    </form>`);
+}
+
+/* ---------- stay ---------- */
+function openStayModal(stayId){
+  const t = cur();
+  const s = stayId ? t.stays.find(x => x.id === stayId) : null;
+  const base = s || {name:'', addr:'', from:t.start, to:t.end};
+  modalSubmit = (data) => {
+    if(!data.name) return 'Give the stay a name.';
+    const payload = {name:data.name, addr:data.addr || '', from:data.from, to:data.to};
+    if(s) Object.assign(s, payload);
+    else t.stays.push({id:uid(), ...payload});
+    return null;
+  };
+  openModal(`
+    <div class="modal__title">${s ? 'Edit stay' : 'Add a stay'}</div>
+    <div class="modal__sub">Where you sleep, so the address is one tap away on the day.</div>
+    <form id="mform">
+      <div class="field"><label>Name</label><input type="text" name="name" value="${esc(base.name)}" placeholder="e.g. Beach house" required></div>
+      <div class="field"><label>Address (optional)</label><input type="text" name="addr" value="${esc(base.addr || '')}" placeholder="Street, town"></div>
+      <div class="field-row">
+        <div class="field"><label>From</label><input type="date" name="from" value="${esc(base.from || '')}"></div>
+        <div class="field"><label>To</label><input type="date" name="to" value="${esc(base.to || '')}"></div>
+      </div>
+      ${fieldFoot(s ? 'Save' : 'Add stay')}
+    </form>`);
+}
 
 /* =========================================================
    ACTIONS
@@ -1300,15 +1462,38 @@ document.addEventListener('click', e => {
   if(!el) return;
   const act = el.dataset.act;
 
-  if(act === 'goto'){ activeView = el.dataset.view; showBookings = false; render(); window.scrollTo({top:0, behavior:'smooth'}); }
-  else if(act === 'tab'){
+  if(act === 'tab'){
     const t = el.dataset.tab;
-    if(t === 'bookings'){ showBookings = true; }
-    else if(t === 'trip'){ showBookings = false; activeView = 'overview'; }
-    else { showBookings = false; if(activeView === 'overview') activeView = lastDay; }
+    if(!cur() && t !== 'trips') return;
+    if(t === 'trips') route = 'trips';
+    else if(t === 'plan'){ route = 'day'; if(!activeView || !dayById(activeView)) activeView = cur().days[0]?.id; }
+    else if(t === 'bookings') route = 'bookings';
+    else if(t === 'trip') route = 'overview';
     render(); window.scrollTo({top:0});
   }
-  else if(act === 'add-item'){ openItemModal(el.dataset.day || (activeView === 'overview' ? state.days[0].id : activeView)); }
+  else if(act === 'goto'){ route = 'day'; activeView = el.dataset.view; render(); window.scrollTo({top:0, behavior:'smooth'}); }
+  else if(act === 'open-trip'){
+    state.active = el.dataset.id;
+    route = 'day';
+    activeView = cur().days[0]?.id;
+    render(); window.scrollTo({top:0});
+  }
+  else if(act === 'new-trip'){ openTripModal(); }
+  else if(act === 'edit-trip'){ openTripModal(); }
+  else if(act === 'del-trip'){
+    const t = state.trips.find(x => x.id === el.dataset.id);
+    if(!t) return;
+    if(!confirm(`Delete "${t.name}" and everything in it? This cannot be undone.`)) return;
+    state.trips = state.trips.filter(x => x.id !== t.id);
+    if(state.active === t.id){
+      state.active = state.trips[0] ? state.trips[0].id : null;
+      activeView = state.trips[0]?.days[0]?.id || null;
+      route = state.trips.length ? 'day' : 'trips';
+    }
+    closeModal(); render();
+  }
+  else if(act === 'edit-day'){ openDayModal(el.dataset.id); }
+  else if(act === 'add-item'){ openItemModal(el.dataset.day || (route === 'day' ? activeView : cur().days[0].id)); }
   else if(act === 'edit-item'){ openItemModal(el.dataset.day, Number(el.dataset.idx)); }
   else if(act === 'del-item'){
     const d = dayById(el.dataset.day);
@@ -1318,28 +1503,30 @@ document.addEventListener('click', e => {
     const d = dayById(el.dataset.day);
     if(d){ const it = d.items[Number(el.dataset.idx)]; it.done = !it.done; render(); }
   }
-  else if(act === 'add-booking'){ openBookingModal({day: el.dataset.day || (activeView === 'overview' ? null : activeView)}); }
+  else if(act === 'add-booking'){ openBookingModal({day: el.dataset.day || (route === 'day' ? activeView : null)}); }
   else if(act === 'edit-booking'){ openBookingModal({bookingId: el.dataset.id}); }
   else if(act === 'del-booking'){
-    state.bookings = state.bookings.filter(b => b.id !== el.dataset.id);
+    const t = cur();
+    t.bookings = t.bookings.filter(b => b.id !== el.dataset.id);
     closeModal(); render();
   }
   else if(act === 'toggle-booking'){
-    const b = state.bookings.find(x => x.id === el.dataset.id);
+    const b = cur().bookings.find(x => x.id === el.dataset.id);
     if(b){ b.status = b.status === 'booked' ? 'todo' : 'booked'; render(); }
   }
-  else if(act === 'close-modal'){ closeModal(); }
-  else if(act === 'reset'){
-    if(confirm('Reset the plan to the original itinerary and bookings? Anything you added will be removed.')){
-      state = migrate(structuredClone(DEFAULTS)); activeView = 'd1'; showBookings = false; render();
-    }
+  else if(act === 'add-stay'){ openStayModal(); }
+  else if(act === 'del-stay'){
+    const t = cur();
+    t.stays = t.stays.filter(s => s.id !== el.dataset.id);
+    render();
   }
+  else if(act === 'close-modal'){ closeModal(); }
   else if(act === 'export-json'){
     const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
-    download(blob, 'south-australia-plan.json');
+    download(blob, 'holiday-plans.json');
   }
   else if(act === 'export-ics'){
-    download(new Blob([buildICS()], {type:'text/calendar'}), 'south-australia-trip.ics');
+    download(new Blob([buildICS()], {type:'text/calendar'}), 'trip.ics');
   }
 });
 
@@ -1353,37 +1540,41 @@ function download(blob, name){
 
 /* ---------- calendar export ---------- */
 function buildICS(){
+  const t = cur();
   const pad = n => String(n).padStart(2,'0');
   const stamp = d => d.getFullYear() + pad(d.getMonth()+1) + pad(d.getDate()) + 'T' + pad(d.getHours()) + pad(d.getMinutes()) + '00';
-  const lines = [
-    'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//SA Family Trip//Planner//EN','CALSCALE:GREGORIAN'
-  ];
-  state.bookings.forEach(b => {
-    const d = dayById(b.day);
+  const lines = ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Holiday Planner//EN','CALSCALE:GREGORIAN'];
+  if(!t) return lines.concat('END:VCALENDAR').join('\r\n');
+  t.bookings.forEach(b => {
+    const d = t.days.find(x => x.id === b.day);
     if(!d || !b.time) return;
     const start = new Date(d.date + 'T' + b.time + ':00');
-    const end = new Date(start.getTime() + 60*60*1000);
+    const end = new Date(start.getTime() + 3600000);
     lines.push('BEGIN:VEVENT');
-    lines.push('UID:' + b.id + '@sa-family-trip');
+    lines.push('UID:' + b.id + '@holiday-planner');
     lines.push('DTSTAMP:' + stamp(new Date()));
     lines.push('DTSTART:' + stamp(start));
     lines.push('DTEND:' + stamp(end));
     lines.push('SUMMARY:' + (b.title || 'Booking').replace(/[,;]/g, ' '));
     if(b.note) lines.push('DESCRIPTION:' + b.note.replace(/[,;]/g, ' '));
-    lines.push('BEGIN:VALARM','TRIGGER:-PT' + (b.lead || 60) + 'M','ACTION:DISPLAY','DESCRIPTION:' + (b.title || 'Booking').replace(/[,;]/g,' '),'END:VALARM');
+    lines.push('BEGIN:VALARM','TRIGGER:-PT' + (b.lead || 60) + 'M','ACTION:DISPLAY','DESCRIPTION:' + (b.title || 'Booking').replace(/[,;]/g, ' '),'END:VALARM');
     lines.push('END:VEVENT');
   });
   lines.push('END:VCALENDAR');
   return lines.join('\r\n');
 }
 
-/* =========================================================
-   BOOT
-   ========================================================= */
-const todayTripDay = tripDayForToday();
-activeView = todayTripDay ? todayTripDay.id : 'd1';
-lastDay = activeView;
+/* ---------- boot ---------- */
+if(state.trips.length){
+  const t = cur();
+  const todayDay = t.days.find(d => d.date === todayISO());
+  activeView = todayDay ? todayDay.id : t.days[0].id;
+  route = 'day';
+} else {
+  route = 'trips';
+}
 render();
+
 </script>
 </body>
 </html>
