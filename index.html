@@ -905,6 +905,151 @@ const SA_OPTIONS = {
   ]
 };
 
+
+/* =========================================================
+   v5 itinerary — rebuilt from the three planning tables
+   ========================================================= */
+const O5 = (title, note, tag, dur, drive, km, who, sel, at) =>
+  ({title, note, tag, dur, drive, km, who: who || '', sel: !!sel, at: at || null});
+
+const SA_V5 = {
+  d1: { title:'Adelaide, Port Adelaide and Hahndorf', region:'Adelaide · Hahndorf', stay:'Littlehampton', start:'09:00',
+    note:'Dinner at the German Arms is booked for 6:00 pm — build the afternoon backwards from that.',
+    items:[
+      O5('Adelaide Central Market','Local cheeses, pastries, fresh produce and Kangaroo Island honey.','food',60,25,12,'ke',true),
+      O5('Port Adelaide','Old docks, the lighthouse and the dolphin cruises.','outdoors',75,20,12,'ke',true),
+      O5('Garden Island Boardwalk','Flat boardwalk over the mangroves — ships and dolphins if you are lucky.','outdoors',45,10,5,'ke',true),
+      O5('Mount Lofty Summit','The best view over Adelaide, five minutes from the car park.','outdoors',30,40,35,'ke',true),
+      O5('Check in at Littlehampton','Bags down before dinner.','stay',30,25,20,'e',true),
+      O5('Dinner at the German Arms Hotel, Hahndorf','Chicken schnitzel, German pretzel, Smoky Bay oysters. Reservation recommended.','food',90,25,20,'ke',true,'18:00'),
+      O5("Haigh's Chocolate Factory tour",'Parkside. Check the times and book ahead.','tour',45,15,6,'ke'),
+      O5('Glenelg beach and jetty','Flat sand, jetty walk, ice cream.','outdoors',90,25,11,'ke'),
+      O5('Popeye ferry on the River Torrens','Thirty minutes on the water in the city.','outdoors',30,15,5,'ke'),
+      O5('Adelaide Botanic Garden','Shaded paths and the conservatory; benches everywhere.','outdoors',60,10,3,'e'),
+      O5('Rundle Mall and Adelaide Arcade','The bronze pigs and the old arcade.','shop',45,8,2,'ke'),
+      O5('Hahndorf Main Street and lolly shops','Lolly shop, bakeries, plenty of benches.','shop',60,5,3,'ke'),
+      O5('Beerenberg strawberry picking','Pick your own punnet; season runs to April.','outdoors',60,6,3,'ke'),
+      O5('Hahndorf Farm Barn','Hand-feed the lambs and calves.','park',60,6,3,'ke'),
+      O5('The Cedars — Hans Heysen\'s studio','Artist home and garden, quiet and mostly flat.','tour',60,10,6,'e'),
+      O5('Melba\'s Chocolate Factory, Woodside','Watch the line run, buy the seconds box.','tour',45,15,12,'ke')
+    ]},
+  d2: { title:'Monarto Safari Park', region:'Monarto · Littlehampton', stay:'Littlehampton', start:'08:45',
+    note:'Date-specific entry is required. The park closes above 40°C and the experiences go with it.',
+    items:[
+      O5('Monarto Safari Park entry','Be at the gate for 9:30. Check in at the Information Hut.','park',30,40,40,'ke',true,'09:30'),
+      O5('Zu-loop bus circuit','Free hop-on bus out to the viewing platforms.','park',45,5,2,'ke',true),
+      O5('Lions 360 with the lion feed','10:30 session. The feed is 10+, so he can do it.','tour',75,5,2,'ke',true,'10:30'),
+      O5('Lunch at the visitor centre cafe','Air-conditioned refuge if it is 38 degrees.','food',45,2,0,'e',true),
+      O5('Giraffe Safari hand-feed','2:00 pm session. All ages, carrots provided.','tour',50,5,2,'ke',true,'14:00'),
+      O5('Keeper talk at the cheetahs or meerkats','Short, shaded, by the cafe.','park',30,5,1,'ke'),
+      O5('Murray Bridge riverfront','Stretch the legs: pelicans, playground, bakery.','outdoors',45,25,25,'ke'),
+      O5('Monarto Conservation Park walk','Mallee scrub loop, two kilometres, no shade.','outdoors',60,10,6,'w'),
+      O5('Dinner at the Great Eastern Hotel, Littlehampton','Pub-style chicken or a seafood dinner.','food',90,40,35,'ke',true,'18:30')
+    ]},
+  d3: { title:'Hahndorf and Blewitt Springs', region:'Hahndorf · McLaren Vale', stay:'Blewitt Springs', start:'09:00',
+    note:'',
+    items:[
+      O5('Beerenberg strawberry picking','Pick your own punnet before it gets hot.','outdoors',60,5,3,'ke',true),
+      O5('Beerenberg Farm Café','Strawberry ice cream and scones with jam.','food',45,2,0,'ke',true),
+      O5('Hahndorf Village','Main Street, the lolly shop, the old cottages.','shop',60,5,3,'ke',true),
+      O5('McLaren Vale Hotel dinner','SA silver whiting, salt and pepper calamari, grilled chicken burger.','food',90,45,40,'ke',true,'18:30'),
+      O5('Check in at Blewitt Springs','Unpack before dinner.','stay',30,10,8,'e',true),
+      O5('Hahndorf Farm Barn','Feed the animals.','park',60,5,3,'ke'),
+      O5('Main Street mini golf','Eighteen holes behind the main street.','outdoors',60,5,2,'ke'),
+      O5('German Cake Shop lunch','Sit down, order the strudel.','food',45,2,0,'e'),
+      O5('Urimbirra Wildlife Park','Koalas and kangaroos, 45 minutes south.','park',60,55,55,'ke'),
+      O5("d'Arenberg Cube, McLaren Vale",'Surreal building, gallery and lunch.','tour',75,20,15,'e'),
+      O5('Granite Island and the horse tram','Combine with Victor Harbor.','outdoors',90,35,30,'ke'),
+      O5('Horseshoe Bay, Port Elliot','Calm shallow water and rocks to climb.','outdoors',60,30,25,'ke')
+    ]},
+  d4: { title:'Surf, Port Elliot and Victor Harbor', region:'Fleurieu Peninsula', stay:'Blewitt Springs', start:'08:45',
+    note:'The lesson is at 9:00 — bring bathers, a towel and sunscreen, and arrive early to sign the consent form.',
+    items:[
+      O5('Surfing lesson, Middleton','Kombi Surf: 2 hours, waist-deep, eight to an instructor, all gear supplied.','tour',120,45,45,'k',true,'09:00'),
+      O5('Horseshoe Bay coastal walk','The clifftop path around the point after the surf.','outdoors',60,15,12,'ke',true),
+      O5('Lunch at Port Elliot Bakery','Chicken pie, vegetarian pastry, Kitchener bun, doughnuts.','food',45,5,3,'ke',true),
+      O5('Victor Harbor','The causeway, the foreshore, an ice cream.','outdoors',45,10,8,'ke',true),
+      O5('Granite Island tram','Horse tram over the causeway, then the loop walk. Mum can ride and wait.','tour',75,5,2,'ke',true),
+      O5('Back to Blewitt Springs','Early night; the ferry is at 8:50 tomorrow.','rest',30,55,50,'e',true),
+      O5('Flying Fish Café, Horseshoe Bay','SA flathead and chips, Australian salt and pepper squid.','food',75,15,12,'e'),
+      O5('Surf & Sun lesson (backup)','Seven session times a day, online booking, same beach.','tour',120,5,0,'k'),
+      O5('Cockle Train, Port Elliot to Victor Harbor','10:20, 12:35 or 3:05. Buy at the station.','tour',45,5,3,'ke'),
+      O5('Middleton beach play','Wide sand, patrolled in summer.','outdoors',60,5,3,'ke'),
+      O5('Goolwa wharf and paddle steamer','Wharf markets and the Oscar W.','tour',90,20,18,'ke'),
+      O5('Urimbirra Wildlife Park','Good if the surf is blown out.','park',60,20,18,'ke')
+    ]},
+  d5: { title:'Ferry to Kangaroo Island', region:'Penneshaw · Stokes Bay · Seal Bay', stay:'American River', start:'07:00',
+    note:'Ferry at 8:50, check in by 8:20 with the car. Seal Bay is booked for 1:00 and Little Sahara for 2:00.',
+    items:[
+      O5('Ferry: Cape Jervis to Penneshaw, 8:50','Pre-booked passengers and vehicle. Check in by 8:20.','ferry',45,75,75,'ke',true,'08:50'),
+      O5('Fuel and groceries at Penneshaw','Top up here — supplies thin out further west.','rest',20,5,1,'e',true),
+      O5('Stokes Bay and Rockpool Café','Local seafood and chips, then the rock tunnel to the hidden beach.','food',90,40,35,'k',true),
+      O5('Seal Bay boardwalk and beach tour','Paid entry, pre-book. Cancelled on fire-ban days.','tour',60,45,40,'ke',true,'13:00'),
+      O5('Little Sahara sandboarding','Toboggans for hire at the dune. Pre-book recommended.','outdoors',45,15,12,'k',true,'14:00'),
+      O5('Vivonne Bay','One of the island\'s best beaches, ten minutes away.','outdoors',30,10,8,'ke',true),
+      O5('Check in at American River','Bags down before dinner.','stay',30,35,30,'e',true),
+      O5('Dinner at Reflections Restaurant, American River','Seasonal seafood and regional produce.','food',90,5,2,'e',true,'19:00'),
+      O5('Prospect Hill, 512 steps','Best view on the island. Mum can wait at the bottom with the car.','outdoors',45,10,6,'s'),
+      O5('Penneshaw beach and bakery','Flat and calm, twenty minutes from the ferry.','outdoors',45,5,2,'ke'),
+      O5('Cape Willoughby lighthouse','Dirt road in, guided tours on the hour.','tour',60,25,22,'e'),
+      O5('Kangaroo Island Wildlife Park','Koalas and a lot of kangaroos to feed.','park',60,20,18,'ke'),
+      O5('Raptor Domain birds of prey','Mid-afternoon shows, easy seating.','tour',60,25,22,'ke'),
+      O5('Penguin tour at Kingscote','Evening tour, book ahead.','tour',60,30,28,'ke')
+    ]},
+  d6: { title:'Kelly Hill, Remarkable Rocks and Admirals Arch', region:'Flinders Chase', stay:'American River', start:'08:30',
+    note:'Kelly Hill guided tour at 10:00, park entry from 11:20. Long driving day — around three hours all up.',
+    items:[
+      O5('Kelly Hill Caves guided tour','Guided tour required. Cool inside on a hot day.','tour',60,60,55,'ke',true,'10:00'),
+      O5('Flinders Chase National Park entry','Park entry required. Stop at the visitor centre for maps.','park',20,30,25,'e',true,'11:20'),
+      O5('Remarkable Rocks','Paved path to the rocks, then granite to scramble over.','outdoors',45,30,25,'ke',true),
+      O5('Cape du Couedic lighthouse','Short walk from the Arch car park.','outdoors',20,10,8,'e',true),
+      O5('Admirals Arch','Boardwalk down to the arch, fur seals below.','outdoors',30,5,3,'ke',true),
+      O5('Weirs Cove','The old supply landing — short walk, big cliffs.','outdoors',20,5,3,'e',true),
+      O5('Lunch at The Rocks Café','Casual lunch and café food.','food',45,10,8,'ke',true),
+      O5('Drive back to American River','About two hours. Watch for wildlife at dusk.','drive',120,120,110,'e',true),
+      O5('Quad bike tour, Vivonne Bay','About 110 minutes. Check the minimum age — some rides are 12+.','tour',110,60,55,'k'),
+      O5('Little Sahara sandboarding','Toboggans for hire at the dune.','outdoors',60,20,15,'k'),
+      O5('Hanson Bay koala walk','Flat loop under the eucalypts.','outdoors',45,15,12,'ke'),
+      O5('Stokes Bay rock pool','Crawl through the rocks to the hidden beach. Not for Mum.','outdoors',45,40,35,'ks'),
+      O5('Emu Bay','Long white beach with car access.','outdoors',60,60,55,'ke')
+    ]},
+  d7: { title:'Ferry, Deep Creek and home', region:'Cape Jervis · Fleurieu', stay:'Home', start:'07:30',
+    note:'7 pm flight. Ferry at 8:50, Goondooloo Ridge trek from 10:15, lunch at Normanville, at the airport by about 5.',
+    items:[
+      O5('Drive to Penneshaw and check in','Leave American River by 7:45. Check in by 8:20.','drive',30,45,40,'e',true),
+      O5('Ferry: Penneshaw to Cape Jervis, 8:50','Pre-booked passengers and vehicle.','ferry',45,5,3,'ke',true,'08:50'),
+      O5('Deep Creek National Park — Goondooloo Ridge trek','Vehicle entry before you go in. The ridge walk is the big one; Mum can wait at the trailhead.','outdoors',150,40,30,'ksw',true,'10:15'),
+      O5('Lunch at One Little Sister, Normanville','Wood-fired vegetarian pizza and café food.','food',60,45,40,'ke',true,'13:30'),
+      O5('Adelaide Airport','About an hour fifteen from Normanville.','drive',30,75,70,'e',true,'16:00'),
+      O5('Penneshaw beach','Kill an hour before check-in.','outdoors',30,5,2,'ke'),
+      O5('Adelaide Central Market on the way home','Only if the flight is late and the stalls are open.','food',45,90,80,'ke'),
+      O5('Glenelg for a last sunset','Twenty-five minutes from the airport road.','outdoors',60,25,22,'ke')
+    ]}
+};
+
+const BOOKINGS_V5 = [
+  {id:'v1',  day:'d1', time:'18:00', title:'Dinner — German Arms Hotel, Hahndorf', type:'table', lead:120, status:'todo', note:'Chicken schnitzel, German pretzel, Smoky Bay oysters. Reservation recommended.'},
+  {id:'v2',  day:'d1', time:'17:00', title:'Check in — Littlehampton', type:'stay', lead:120, status:'booked', note:'69 Easlea Rd, Littlehampton SA 5250'},
+  {id:'v3',  day:'d2', time:'09:30', title:'Monarto Safari Park entry', type:'ticket', lead:1440, status:'todo', note:'Date-specific entry required. Check in at the Information Hut.'},
+  {id:'v4',  day:'d2', time:'10:30', title:'Lions 360 + lion feed', type:'tour', lead:1440, status:'todo', phone:'(08) 8267 3255', note:'Feed is 10+, so your son can do it. 55 min.'},
+  {id:'v5',  day:'d2', time:'14:00', title:'Giraffe Safari — hand-feed', type:'tour', lead:1440, status:'todo', phone:'(08) 8267 3255', note:'2:00 pm session, 50 min, all ages.'},
+  {id:'v6',  day:'d2', time:'18:30', title:'Dinner — Great Eastern Hotel, Littlehampton', type:'table', lead:120, status:'todo', note:'Pub-style chicken or a seafood dinner.'},
+  {id:'v7',  day:'d3', time:'18:30', title:'Dinner — McLaren Vale Hotel', type:'table', lead:120, status:'todo', note:'Silver whiting, salt and pepper calamari, chicken burger.'},
+  {id:'v8',  day:'d3', time:'17:00', title:'Check in — Blewitt Springs', type:'stay', lead:120, status:'booked', note:'Blewitt Springs — 2 nights, 4–6 Jan'},
+  {id:'v9',  day:'d4', time:'09:00', title:'Surfing lesson, Middleton', type:'tour', lead:1440, status:'todo', phone:'0414 341 545', note:'Kombi Surf. Book and prepay; under-18s need a guardian signature. A group lesson needs 3+ booked.'},
+  {id:'v10', day:'d5', time:'08:50', title:'Ferry — Cape Jervis to Penneshaw', type:'ferry', lead:90, status:'todo', note:'Pre-book passengers and vehicle. Check in by 8:20.'},
+  {id:'v11', day:'d5', time:'13:00', title:'Seal Bay boardwalk and beach tour', type:'tour', lead:1440, status:'todo', note:'Paid entry, pre-book recommended. Cancelled on fire-ban days.'},
+  {id:'v12', day:'d5', time:'14:00', title:'Little Sahara sandboarding', type:'tour', lead:1440, status:'todo', note:'Pre-book recommended.'},
+  {id:'v13', day:'d5', time:'17:30', title:'Check in — American River', type:'stay', lead:120, status:'booked', note:'29 Archibald St, American River SA 5221'},
+  {id:'v14', day:'d5', time:'19:00', title:'Dinner — Reflections, American River', type:'table', lead:120, status:'todo', note:'Seasonal seafood and regional produce.'},
+  {id:'v15', day:'d6', time:'10:00', title:'Kelly Hill Caves guided tour', type:'tour', lead:1440, status:'todo', note:'Guided tour required.'},
+  {id:'v16', day:'d6', time:'11:20', title:'Flinders Chase National Park entry', type:'ticket', lead:1440, status:'todo', note:'Park entry required.'},
+  {id:'v17', day:'d7', time:'08:50', title:'Ferry — Penneshaw to Cape Jervis', type:'ferry', lead:90, status:'todo', note:'Pre-book passengers and vehicle. Check in by 8:20.'},
+  {id:'v18', day:'d7', time:'10:15', title:'Deep Creek National Park — Goondooloo Ridge', type:'ticket', lead:1440, status:'todo', note:'Vehicle entry before the visit.'},
+  {id:'v19', day:'d7', time:'13:30', title:'Lunch — One Little Sister, Normanville', type:'table', lead:60, status:'todo', note:'Wood-fired vegetarian pizza and café food.'},
+  {id:'v20', day:'d7', time:'16:00', title:'Adelaide Airport — 7 pm flight', type:'flight', lead:180, status:'todo', note:'About 1h15 from Normanville.'}
+];
+
 /* =========================================================
    MIGRATIONS (operate on a single trip)
    ========================================================= */
@@ -983,6 +1128,29 @@ function migrate(s){
       });
     }
     s._v = 4;
+  }
+
+  if((s._v || 1) < 5){
+    if(s.id === 'sa' || s.name === 'South Australia'){
+      Object.keys(SA_V5).forEach(id => {
+        const d = s.days.find(x => x.id === id);
+        const src = SA_V5[id];
+        if(!d || !src) return;
+        d.title = src.title;
+        d.region = src.region;
+        d.stay = src.stay;
+        d.start = src.start;
+        d.note = src.note;
+        d.items = src.items.map(o => ({
+          id: uid(), title: o.title, note: o.note, tag: o.tag,
+          dur: o.dur, drive: o.drive, km: o.km, who: o.who,
+          selected: o.sel, at: o.at, done: false
+        }));
+      });
+      s.bookings = BOOKINGS_V5.map(b => ({...b}));
+      s.subtitle = 'Adelaide, Fleurieu, Kangaroo Island and Deep Creek';
+    }
+    s._v = 5;
   }
 
   if(!Array.isArray(s.days)) s.days = [];
