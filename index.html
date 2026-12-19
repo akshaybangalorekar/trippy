@@ -209,6 +209,8 @@ mark{background:linear-gradient(180deg, transparent 56%, var(--hl) 56%); color:i
 .opt-head{display:flex; align-items:center; gap:12px; margin:30px 0 12px; font-size:13.5px; font-weight:600}
 .opt-head::after{content:''; flex:1; height:1px; background:var(--line)}
 .opt-head span{font-weight:400; color:var(--muted); font-size:12.5px}
+.opt-head--btn::after{display:none}
+.opt-head--btn .btn{margin-left:auto; flex:0 0 auto}
 .opt-card{
   display:flex; gap:12px; align-items:flex-start;
   background:var(--cream); border:1.5px dashed var(--line); border-radius:var(--r);
@@ -1175,6 +1177,7 @@ function migrate(s){
   s.days.forEach((d, i) => {
     if(!d.id) d.id = 'd' + (i+1);
     if(!Array.isArray(d.items)) d.items = [];
+    if(!Array.isArray(d.removed)) d.removed = [];
   });
   return s;
 }
@@ -1377,6 +1380,7 @@ function renderDay(){
   const idx = t.days.indexOf(d);
   const sch = scheduleDay(d);
   const rest = d.items.filter(i => !i.selected);
+  const removed = d.removed || [];
   const totalDur = sch.reduce((a, s) => a + (s.it.dur || 0), 0);
   const totalDrive = sch.reduce((a, s, i) => a + (i ? (s.drive || 0) : 0), 0);
 
@@ -1474,7 +1478,7 @@ function renderDay(){
     <div class="add-row">
       <button class="btn btn--sm btn--ghost" data-act="add-item" data-day="${d.id}">+ Add your own option</button>
     </div>
-    ${rest.length ? `<div class="opt-head">Also possible <span>tap to add to the day</span></div><div class="anim anim-3">${opts}</div>` : ''}
+    ${(rest.length || removed.length) ? `<div class="opt-head ${removed.length ? 'opt-head--btn' : ''}">Also possible <span>tap to add to the day</span>${removed.length ? `<button class="btn btn--sm btn--ghost" data-act="restore-removed" data-day="${d.id}">Restore ${removed.length} removed</button>` : ''}</div><div class="anim anim-3">${opts}</div>` : ''}
     ${maps.length ? `<div class="maps-line"><span>Maps</span>${maps.join('')}</div>` : ''}
     <div class="daynav">
       ${idx > 0 ? `<button class="btn" data-act="goto" data-view="${t.days[idx-1].id}">← Day ${idx}</button>` : '<span class="spacer"></span>'}
@@ -1561,6 +1565,7 @@ function renderOverview(){
     <div class="section-label">Manage this trip</div>
     <div class="manage">
       <button class="btn btn--sm" data-act="edit-trip">Edit name</button>
+      <button class="btn btn--sm" data-act="restore-removed">Restore all removed options</button>
       <button class="btn btn--sm" data-act="export-ics">Export calendar (.ics)</button>
       <button class="btn btn--sm" data-act="export-json">Back up all trips (.json)</button>
       <button class="btn btn--sm" data-act="del-trip" data-id="${t.id}" style="color:#B04A2B">Delete this trip</button>
@@ -1977,10 +1982,30 @@ document.addEventListener('click', e => {
   }
   else if(act === 'purge-item'){
     const t = cur();
-    if(confirm('Remove this option for good? Taking it out of the plan keeps it in the list.')){
-      t.days.forEach(d => { d.items = d.items.filter(i => i.id !== el.dataset.id); });
+    if(confirm('Remove this option from the list? You can bring it back with Restore removed.')){
+      t.days.forEach(d => {
+        const it = d.items.find(i => i.id === el.dataset.id);
+        if(it){
+          if(!Array.isArray(d.removed)) d.removed = [];
+          it.selected = false;
+          d.removed.push(it);
+          d.items = d.items.filter(i => i.id !== it.id);
+        }
+      });
       closeModal(); render();
     }
+  }
+  else if(act === 'restore-removed'){
+    const t = cur();
+    const only = el.dataset.day;
+    let n = 0;
+    t.days.forEach(d => {
+      if(only && d.id !== only) return;
+      if(!Array.isArray(d.removed)) d.removed = [];
+      d.removed.forEach(it => { it.selected = false; d.items.push(it); n++; });
+      d.removed = [];
+    });
+    render();
   }
   else if(act === 'move-option'){
     const t = cur();
