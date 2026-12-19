@@ -221,12 +221,23 @@ mark{background:linear-gradient(180deg, transparent 56%, var(--hl) 56%); color:i
 .opt-card__title{font-size:14.5px; font-weight:600; line-height:1.35}
 .opt-card__note{font-size:13px; color:var(--ink-2); margin-top:3px; line-height:1.5}
 .opt-card__meta{font-size:11.5px; color:var(--muted); margin-top:6px}
+.opt-card__acts{display:flex; flex-direction:column; align-items:center; gap:6px; flex:0 0 auto}
 .opt-card__add{
-  flex:0 0 auto; width:28px; height:28px; border-radius:50%;
+  width:28px; height:28px; border-radius:50%;
   border:1.5px solid var(--line); background:#fff; color:var(--ink);
   display:flex; align-items:center; justify-content:center; font-size:16px; line-height:1;
 }
 .opt-card:hover .opt-card__add{border-color:var(--ink)}
+.opt-card__del{
+  width:24px; height:24px; border-radius:50%; color:var(--muted);
+  display:flex; align-items:center; justify-content:center; opacity:0;
+  transition:opacity .15s ease, color .15s ease, background .15s ease;
+}
+.opt-card:hover .opt-card__del{opacity:1}
+.opt-card__del:hover{background:#fff; color:#B04A2B}
+.opt-card__del svg{width:13px; height:13px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round}
+.flight-meta{font-size:12.5px; color:var(--ink-2); margin-top:7px; font-weight:500; letter-spacing:.01em}
+.flight-meta span{color:var(--muted); font-weight:400}
 .tl-time{
   font-size:13px; font-weight:600; color:var(--ink);
   padding-top:19px; white-space:nowrap; letter-spacing:-.01em;
@@ -475,6 +486,7 @@ td.num{text-align:right}
   .tl-conn{grid-template-columns:54px 20px minmax(0,1fr)}
   .tl-conn__pill{font-size:11px; padding-left:10px}
   .opt-card{padding:12px 14px}
+  .opt-card__del{opacity:1}
   .tl-time{font-size:12.5px; padding-top:18px}
   .tl-card{padding:14px 15px; margin-bottom:10px}
   .tl-card__title{font-size:15px; flex:1 1 100%}
@@ -1391,7 +1403,8 @@ function renderDay(){
         </div>
         ${it.note ? `<p class="tl-card__note">${esc(it.note)}</p>` : ''}
         ${whoChips(it.who)}
-        <div class="opt-card__meta" style="opacity:.85">${it.dur || 60} min here${it.at ? ` · fixed ${esc(fmtTime(it.at))}` : ''}${it.km ? ` · ${it.km} km in` : ''}</div>
+        ${(it.code || it.from || it.to) ? `<div class="flight-meta">${esc(it.code || '')}${it.from ? ` <span>·</span> ${esc(it.from)} → ${esc(it.to || '')}` : ''}${it.at ? ` <span>·</span> departs ${esc(fmtTime(it.at))}` : ''}${it.arr ? ` <span>·</span> arrives ${esc(fmtTime(it.arr))}` : ''}</div>` : ''}
+        <div class="opt-card__meta" style="opacity:.85">${[it.dur > 0 ? `${it.dur} min here` : '', it.at ? `fixed ${esc(fmtTime(it.at))}` : '', it.km ? `${it.km} km in` : ''].filter(Boolean).join(' · ')}</div>
       </div>
     </div>`;
     if(i < sch.length - 1){
@@ -1399,7 +1412,7 @@ function renderDay(){
       rows += `<div class="tl-conn">
         <div></div>
         <div class="tl-conn__line"></div>
-        <div class="tl-conn__pill">${nx.drive ? `<b>${nx.drive} min</b>${nx.it.km ? ` · ${nx.it.km} km` : ''} drive` : '<span>short hop</span>'}</div>
+        <div class="tl-conn__pill">${nx.drive ? `<b>${nx.drive} min</b>${nx.it.km ? ` · ${nx.it.km} km` : ''} drive` : '<span>no drive</span>'}</div>
       </div>`;
     }
   });
@@ -1408,10 +1421,15 @@ function renderDay(){
       <div class="opt-card__body">
         <div class="opt-card__title">${esc(it.title)}</div>
         ${it.note ? `<div class="opt-card__note">${esc(it.note)}</div>` : ''}
-        <div class="opt-card__meta">${it.dur || 60} min${it.km ? ` · ${it.km} km` : ''}${it.drive ? ` · ${it.drive} min drive` : ''}${it.at ? ` · fixed ${esc(fmtTime(it.at))}` : ''}</div>
+        <div class="opt-card__meta">${[it.dur > 0 ? `${it.dur} min` : '', it.km ? `${it.km} km` : '', it.drive ? `${it.drive} min drive` : '', it.at ? `fixed ${esc(fmtTime(it.at))}` : ''].filter(Boolean).join(' · ')}</div>
         ${whoChips(it.who)}
       </div>
-      <span class="opt-card__add">+</span>
+      <div class="opt-card__acts">
+        <button class="opt-card__del" title="Remove for good" data-act="purge-item" data-id="${it.id}">
+          <svg viewBox="0 0 24 24"><path d="M18 6L6 18"/><path d="M6 6l12 12"/></svg>
+        </button>
+        <span class="opt-card__add">+</span>
+      </div>
     </div>`).join('');
 
   const maps = [];
@@ -1441,6 +1459,7 @@ function renderDay(){
     <div class="day-actions">
       <button class="btn btn--sm" data-act="edit-day" data-id="${d.id}">Edit day</button>
       <button class="btn btn--sm" data-act="add-item" data-day="${d.id}">+ Add an option</button>
+      <button class="btn btn--sm" data-act="add-flight" data-day="${d.id}">+ Flight</button>
     </div>
     <div class="day-sum">
       <span><b>${fmtMin(totalDur)}</b> at stops</span>
@@ -1664,6 +1683,12 @@ function openModal(html){
   modal.innerHTML = html;
   backdrop.classList.add('is-open');
   bindForm();
+  const tagSel = modal.querySelector('select[name=tag]');
+  if(tagSel){
+    const sync = () => modal.querySelectorAll('.flight-only').forEach(el => { el.hidden = tagSel.value !== 'flight'; });
+    tagSel.addEventListener('change', sync);
+    sync();
+  }
   setTimeout(() => modal.querySelector('input[type=text]')?.focus(), 60);
 }
 const fieldFoot = (label, extra) => `
@@ -1682,15 +1707,20 @@ function openItemModal(opts){
   let owner = opts.id ? t.days.find(x => x.items.some(i => i.id === opts.id)) : null;
   const it = opts.id && owner ? owner.items.find(i => i.id === opts.id) : null;
   const d = owner || t.days.find(x => x.id === opts.day) || t.days[0];
-  const cur0 = it || {title:'', note:'', tag:'tour', dur:60, drive:15, km:0, at:null, who:'', selected:true};
+  const isFlight = opts.flight || (it && it.tag === 'flight');
+  const cur0 = it || {title:'', note:'', tag: isFlight ? 'flight' : 'tour', dur: isFlight ? 0 : 60,
+                      drive: 15, km: 0, at:null, arr:null, who:'', code:'', from:'', to:''};
   modalSubmit = (data) => {
     if(!data.title) return 'Give it a name.';
     const payload = {
       title:data.title, note:data.note || '', tag:data.tag || 'tour',
-      dur: Math.max(0, Number(data.dur) || 60),
+      dur: Math.max(0, Number(data.dur) || 0),
       drive: Math.max(0, Number(data.drive) || 0),
       km: Math.max(0, Number(data.km) || 0),
-      at: data.at || null, who: data.who || ''
+      at: data.at || null,
+      arr: data.arr || null,
+      code: data.code || '', from: data.from || '', to: data.to || '',
+      who: data.who || ''
     };
     const target = t.days.find(x => x.id === data.day) || d;
     if(it){
@@ -1706,34 +1736,44 @@ function openItemModal(opts){
     return null;
   };
   openModal(`
-    <div class="modal__title">${it ? 'Edit option' : 'Add an option'}</div>
-    <div class="modal__sub">Anything you might do — the plan places it for you and you can move it around.</div>
+    <div class="modal__title">${it ? 'Edit option' : (isFlight ? 'Add a flight' : 'Add an option')}</div>
+    <div class="modal__sub">${isFlight ? 'Flight number, route and times — it sits in the day like any other stop.' : 'Anything you might do — the plan places it for you and you can move it around.'}</div>
     <form id="mform">
-      <div class="field"><label>What</label><input type="text" name="title" value="${esc(cur0.title)}" placeholder="e.g. Beach and ice cream" required></div>
+      <div class="field"><label>What</label><input type="text" name="title" value="${esc(cur0.title)}" placeholder="${isFlight ? 'e.g. Fly home' : 'e.g. Beach and ice cream'}" required></div>
       <div class="field"><label>Note</label><textarea name="note" placeholder="Why it is worth it, who it suits">${esc(cur0.note || '')}</textarea></div>
       <div class="field-row">
         <div class="field"><label>Day</label>
           <select name="day">${t.days.map(x => `<option value="${x.id}" ${x.id === d.id ? 'selected' : ''}>${esc(dayLabel(x))}</option>`).join('')}</select>
         </div>
-        <div class="field"><label>Fixed time (optional)</label><input type="time" name="at" value="${esc(cur0.at || '')}"></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Minutes there</label><input type="number" name="dur" min="0" step="5" value="${cur0.dur || 60}"></div>
-        <div class="field"><label>Drive in (min)</label><input type="number" name="drive" min="0" step="5" value="${cur0.drive || 0}"></div>
-      </div>
-      <div class="field-row">
-        <div class="field"><label>Distance (km)</label><input type="number" name="km" min="0" step="1" value="${cur0.km || 0}"></div>
         <div class="field"><label>Tag</label>
           <select name="tag">${TAGS.map(x => `<option value="${x}" ${cur0.tag === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
         </div>
       </div>
-      <div class="field"><label>Good for</label>
-        <div class="checks">
-          ${[['k','Kids'],['e','Easy for Mum'],['s','Mum may sit out'],['w','Walk or trek']].map(([v,l]) =>
-            `<label class="check"><input type="checkbox" name="who" value="${v}" ${(cur0.who||'').includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}
+      <div class="field-row">
+        <div class="field"><label>Fixed time (optional)</label><input type="time" name="at" value="${esc(cur0.at || '')}"></div>
+        <div class="field"><label>Arrives (flights)</label><input type="time" name="arr" value="${esc(cur0.arr || '')}"></div>
+      </div>
+      <div class="field-row flight-only" ${isFlight ? '' : 'hidden'}>
+        <div class="field"><label>Flight number</label><input type="text" name="code" value="${esc(cur0.code || '')}" placeholder="e.g. AI 123"></div>
+        <div class="field"><label>From</label><input type="text" name="from" value="${esc(cur0.from || '')}" placeholder="e.g. Chennai"></div>
+      </div>
+      <div class="field flight-only" ${isFlight ? '' : 'hidden'}>
+        <label>To</label><input type="text" name="to" value="${esc(cur0.to || '')}" placeholder="e.g. Adelaide">
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Minutes there</label><input type="number" name="dur" min="0" step="5" value="${cur0.dur || 0}"></div>
+        <div class="field"><label>Drive in (min)</label><input type="number" name="drive" min="0" step="5" value="${cur0.drive || 0}"></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Distance (km)</label><input type="number" name="km" min="0" step="1" value="${cur0.km || 0}"></div>
+        <div class="field"><label>Good for</label>
+          <div class="checks">
+            ${[['k','Kids'],['e','Easy'],['s','Mum out'],['w','Walk']].map(([v,l]) =>
+              `<label class="check"><input type="checkbox" name="who" value="${v}" ${(cur0.who||'').includes(v) ? 'checked' : ''}> ${l}</label>`).join('')}
+          </div>
         </div>
       </div>
-      ${fieldFoot(it ? 'Save' : 'Add option', it ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="del-item" data-id="${it.id}">Delete</button>` : '')}
+      ${fieldFoot(it ? 'Save' : 'Add', it ? `<button type="button" class="btn btn--sm btn--ghost" style="color:#B04A2B" data-act="toggle-option" data-id="${it.id}">Take out of plan</button>` : '')}
     </form>`);
 }
 
@@ -1920,6 +1960,7 @@ document.addEventListener('click', e => {
   }
   else if(act === 'edit-day'){ openDayModal(el.dataset.id); }
   else if(act === 'add-item'){ openItemModal({day: el.dataset.day || (route === 'day' ? activeView : cur().days[0].id)}); }
+  else if(act === 'add-flight'){ openItemModal({day: el.dataset.day || (route === 'day' ? activeView : cur().days[0].id), flight:true}); }
   else if(act === 'edit-item' || act === 'edit-option'){ openItemModal({id: el.dataset.id}); }
   else if(act === 'del-item'){
     const t = cur();
@@ -1932,7 +1973,14 @@ document.addEventListener('click', e => {
       const it = d.items.find(i => i.id === el.dataset.id);
       if(it){ it.selected = !it.selected; break; }
     }
-    render();
+    closeModal(); render();
+  }
+  else if(act === 'purge-item'){
+    const t = cur();
+    if(confirm('Remove this option for good? Taking it out of the plan keeps it in the list.')){
+      t.days.forEach(d => { d.items = d.items.filter(i => i.id !== el.dataset.id); });
+      closeModal(); render();
+    }
   }
   else if(act === 'move-option'){
     const t = cur();
